@@ -6,12 +6,19 @@
         {name: 'Speedtest', url:'http://192.168.0.13:8080', kategorie: 'Kleine Dienste' },
     ];
 
+    const kategorien = ['Zentral','Kleine Dienste' 
+    ];
+
 </script>
+
 <div class="kachel">
-{#each dienste as dienst}
-    <div class="dienst">
-        <p>{dienst.name} Link: <a target="_blank" href={dienst.url}>Link</a> Kategorie: {dienst.kategorie}</p>
-    </div>
+{#each kategorien as kategorie}
+<h2>{kategorie}</h2>
+    {#each dienste.filter((dienst) => dienst.kategorie === kategorie) as dienst}
+        <div class="dienst">
+            <p>{dienst.name} Link: <a target="_blank" href={dienst.url}>Link</a> Kategorie: {dienst.kategorie}</p>
+        </div>
+    {/each}
 {/each}
 </div>
 
