@@ -19,14 +19,21 @@
         align-items: center;
         gap: 0.5rem;
         padding: 1rem;
-        border-radius: 8px;
-        background: #f0f0f0;
+        border: 1px solid var(--rand);
+        border-radius: 12px;
+        background: var(--kachel);
         text-decoration: none;
         color: inherit;
+        /* Lange Namen mittig umbrechen statt linksbündig */
+        text-align: center;
+        /* Sanfte Animation für Anheben, Schatten und Farbe */
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
 
     .dienst:hover {
-        background: #f00000;
+        background: var(--kachel-hover);
+        transform: translateY(-3px);
+        box-shadow: 0 6px 16px rgb(0 0 0 / 0.15);
     }
 
     .buchstabe {
@@ -36,7 +43,7 @@
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        background: #555555;
+        background: var(--akzent);
         color: white;
         font-size: 1.25rem;
         font-weight: bold;

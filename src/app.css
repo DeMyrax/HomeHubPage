@@ -1,0 +1,34 @@
+/* Color for light mode */
+
+:root {
+    color-scheme: light dark;
+    --hintergrund: #f4f5f7;   /* Seitenhintergrund */
+    --text: #1f2328;          /* normale Schrift */
+    --text-gedimmt: #6b7280;  /* weniger wichtige Schrift, z. B. Kategorien */
+    --kachel: #ffffff;        /* Kachel-Hintergrund */
+    --kachel-hover: #eef1f5;  /* Kachel, wenn die Maus darüber ist */
+    --rand: #d9dde3;          /* feine Rahmenlinien */
+    --akzent: #3b82f6;        /* Akzentfarbe, z. B. Buchstaben-Kreis */
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: var(--hintergrund);
+    color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --hintergrund: #0f1115;
+        --text: #e6e6e6;
+        --text-gedimmt: #9aa0aa;
+        --kachel: #1a1d23;
+        --kachel-hover: #232731;
+        --rand: #2c313a;
+    }
+}
