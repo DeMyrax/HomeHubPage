@@ -21,6 +21,15 @@
 {/each}
 
 <style>
+    /* Kategorie-Überschrift: klein, gedimmt, Großbuchstaben mit etwas Buchstabenabstand */
+    h2 {
+        margin: 2rem 0 0.75rem;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-gedimmt);
+    }
+
     .raster {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
