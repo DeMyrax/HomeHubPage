@@ -1,49 +1,47 @@
 <script>
-    /** @type {{ dienst: { name: string, url: string, kategorie: string, icon?: string } }} */
-    let { dienst } = $props();
+    /** @type {{ service: { name: string, url: string, category: string, icon?: string } }} */
+    let { service } = $props();
 </script>
 
-<a class="dienst" href={dienst.url} target="_blank">
-    {#if dienst.icon}
-        <img src={dienst.icon} alt={dienst.name} width="40" height="40" />
+<a class="tile" href={service.url} target="_blank">
+    {#if service.icon}
+        <img src={service.icon} alt={service.name} width="40" height="40" />
     {:else}
-        <span class="buchstabe">{dienst.name[0]}</span>
+        <span class="initial">{service.name[0]}</span>
     {/if}
-    <span>{dienst.name}</span>
+    <span>{service.name}</span>
 </a>
 
 <style>
-    .dienst {
+    .tile {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.5rem;
         padding: 1rem;
-        border: 1px solid var(--rand);
+        border: 1px solid var(--border);
         border-radius: 12px;
-        background: var(--kachel);
+        background: var(--surface);
         text-decoration: none;
         color: inherit;
-        /* Lange Namen mittig umbrechen statt linksbündig */
         text-align: center;
-        /* Sanfte Animation für Anheben, Schatten und Farbe */
         transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
     }
 
-    .dienst:hover {
-        background: var(--kachel-hover);
+    .tile:hover {
+        background: var(--surface-hover);
         transform: translateY(-3px);
         box-shadow: 0 6px 16px rgb(0 0 0 / 0.15);
     }
 
-    .buchstabe {
+    .initial {
         display: flex;
         align-items: center;
         justify-content: center;
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        background: var(--akzent);
+        background: var(--accent);
         color: white;
         font-size: 1.25rem;
         font-weight: bold;

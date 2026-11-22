@@ -1,20 +1,23 @@
-/* Farbpalette: light-dark(helle Farbe, dunkle Farbe).*/
+/* Color palette: light-dark(light value, dark value).
+   Which of the two applies is decided by "color-scheme" below. */
 :root {
     color-scheme: light dark;
-    --hintergrund: light-dark(#f4f5f7, #0f1115);   /* Seitenhintergrund */
-    --text: light-dark(#1f2328, #e6e6e6);          /* normale Schrift */
-    --text-gedimmt: light-dark(#6b7280, #9aa0aa);  /* weniger wichtige Schrift, z. B. Kategorien */
-    --kachel: light-dark(#ffffff, #1a1d23);        /* Kachel-Hintergrund */
-    --kachel-hover: light-dark(#eef1f5, #232731);  /* Kachel, wenn die Maus darüber ist */
-    --rand: light-dark(#d9dde3, #2c313a);          /* feine Rahmenlinien */
-    --akzent: #3b82f6;                             /* Akzentfarbe, in beiden Modi gleich */
+    --bg: light-dark(#f4f5f7, #0f1115);             /* page background */
+    --text: light-dark(#1f2328, #e6e6e6);           /* default text */
+    --text-muted: light-dark(#6b7280, #9aa0aa);     /* secondary text, e.g. category headings */
+    --surface: light-dark(#ffffff, #1a1d23);        /* tiles, buttons and other raised surfaces */
+    --surface-hover: light-dark(#eef1f5, #232731);  /* surface while hovered */
+    --border: light-dark(#d9dde3, #2c313a);         /* thin border lines */
+    --accent: #3b82f6;                              /* accent color, same in both modes */
 }
 
-:root[data-theme='hell'] {
+/* Set by the theme toggle: forces light or dark regardless of the device setting.
+   With "auto" neither rule matches, so "light dark" from above applies. */
+:root[data-theme='light'] {
     color-scheme: light;
 }
 
-:root[data-theme='dunkel'] {
+:root[data-theme='dark'] {
     color-scheme: dark;
 }
 
@@ -25,6 +28,6 @@
 body {
     margin: 0;
     font-family: system-ui, sans-serif;
-    background: var(--hintergrund);
+    background: var(--bg);
     color: var(--text);
 }

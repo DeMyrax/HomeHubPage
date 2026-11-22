@@ -1,7 +1,6 @@
 <script>
     import favicon from '#lib/assets/favicon.svg';
-    import FarbmodusButton from '#lib/components/FarbmodusButton.svelte';
-    // Globale CSS-Datei einbinden. "../" heißt: einen Ordner nach oben, von routes nach src
+    import ThemeToggle from '#lib/components/ThemeToggle.svelte';
     import '../app.css';
 
     /** @type {{children: import('svelte').Snippet}} */
@@ -10,37 +9,36 @@
 
 <svelte:head>
     <link rel="icon" href={favicon} />
-    <!-- Title in Browser-Tab -->
+    <!-- Title shown in the browser tab -->
     <title>HomeHub</title>
 </svelte:head>
 
-<header class="kopfzeile">
+<header class="site-header">
     <h1>HomeHub</h1>
-    <FarbmodusButton />
+    <ThemeToggle />
 </header>
 
-<main class="inhalt">
-    <!-- Contain Site contnet -->
+<main class="content">
     {@render children()}
 </main>
 
 <style>
-    /* Gleiche maximale Breite, mittig, mit Innenabstand */
-    .kopfzeile,
-    .inhalt {
+    /* Same max width, centered, with inner spacing */
+    .site-header,
+    .content {
         max-width: 1100px;
         margin: 0 auto;
         padding: 1.5rem;
     }
 
-    /* Titel links, Knopf rechts, beide senkrecht mittig */
-    .kopfzeile {
+    /* Title on the left, toggle on the right, both vertically centered */
+    .site-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
     }
 
-    .kopfzeile h1 {
+    .site-header h1 {
         margin: 0;
         font-size: 1.75rem;
     }

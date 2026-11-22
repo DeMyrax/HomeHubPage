@@ -5,8 +5,8 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
-			// gespeicherten Farbmodus zwischenspeichern
-			document.documentElement.dataset.theme = localStorage.getItem('farbmodus') || 'auto';
+			// Saved Theme load
+			document.documentElement.dataset.theme = localStorage.getItem('theme') || 'auto';
 		</script>
 		%sveltekit.head%
 	</head>
