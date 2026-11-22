@@ -1,5 +1,6 @@
 <script>
     import favicon from '#lib/assets/favicon.svg';
+    import FarbmodusButton from '#lib/components/FarbmodusButton.svelte';
     // Globale CSS-Datei einbinden. "../" heißt: einen Ordner nach oben, von routes nach src
     import '../app.css';
 
@@ -15,6 +16,7 @@
 
 <header class="kopfzeile">
     <h1>HomeHub</h1>
+    <FarbmodusButton />
 </header>
 
 <main class="inhalt">
@@ -23,12 +25,19 @@
 </main>
 
 <style>
-    /* Kopfzeile und Inhalt: gleiche maximale Breite, mittig, mit Innenabstand */
+    /* Gleiche maximale Breite, mittig, mit Innenabstand */
     .kopfzeile,
     .inhalt {
         max-width: 1100px;
         margin: 0 auto;
         padding: 1.5rem;
+    }
+
+    /* Titel links, Knopf rechts, beide senkrecht mittig */
+    .kopfzeile {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
     }
 
     .kopfzeile h1 {

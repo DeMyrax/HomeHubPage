@@ -1,14 +1,21 @@
-/* Color for light mode */
-
+/* Farbpalette: light-dark(helle Farbe, dunkle Farbe).*/
 :root {
     color-scheme: light dark;
-    --hintergrund: #f4f5f7;   /* Seitenhintergrund */
-    --text: #1f2328;          /* normale Schrift */
-    --text-gedimmt: #6b7280;  /* weniger wichtige Schrift, z. B. Kategorien */
-    --kachel: #ffffff;        /* Kachel-Hintergrund */
-    --kachel-hover: #eef1f5;  /* Kachel, wenn die Maus darüber ist */
-    --rand: #d9dde3;          /* feine Rahmenlinien */
-    --akzent: #3b82f6;        /* Akzentfarbe, z. B. Buchstaben-Kreis */
+    --hintergrund: light-dark(#f4f5f7, #0f1115);   /* Seitenhintergrund */
+    --text: light-dark(#1f2328, #e6e6e6);          /* normale Schrift */
+    --text-gedimmt: light-dark(#6b7280, #9aa0aa);  /* weniger wichtige Schrift, z. B. Kategorien */
+    --kachel: light-dark(#ffffff, #1a1d23);        /* Kachel-Hintergrund */
+    --kachel-hover: light-dark(#eef1f5, #232731);  /* Kachel, wenn die Maus darüber ist */
+    --rand: light-dark(#d9dde3, #2c313a);          /* feine Rahmenlinien */
+    --akzent: #3b82f6;                             /* Akzentfarbe, in beiden Modi gleich */
+}
+
+:root[data-theme='hell'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dunkel'] {
+    color-scheme: dark;
 }
 
 * {
@@ -20,15 +27,4 @@ body {
     font-family: system-ui, sans-serif;
     background: var(--hintergrund);
     color: var(--text);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --hintergrund: #0f1115;
-        --text: #e6e6e6;
-        --text-gedimmt: #9aa0aa;
-        --kachel: #1a1d23;
-        --kachel-hover: #232731;
-        --rand: #2c313a;
-    }
 }
