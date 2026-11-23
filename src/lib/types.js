@@ -1,0 +1,22 @@
+// Shared data types.
+
+/**
+ * A category groups several services under one heading.
+ * @typedef {object} Category
+ * @property {number} id
+ * @property {string} name
+ * @property {number} position - sort order, lower comes first
+ */
+
+/**
+ * A service is one tile on the dashboard.
+ * @typedef {object} Service
+ * @property {number} id
+ * @property {string} name
+ * @property {string} url
+ * @property {string | null} icon - path to the icon, or null if there is none
+ * @property {number} category_id - id of the category this service belongs to
+ * @property {number} position - sort order within its category
+ */
+
+export {};
