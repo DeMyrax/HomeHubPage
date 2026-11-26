@@ -9,13 +9,17 @@
 
 <svelte:head>
     <link rel="icon" href={favicon} />
-    <!-- Title shown in the browser tab -->
     <title>HomeHub</title>
 </svelte:head>
 
 <header class="site-header">
-    <h1>HomeHub</h1>
-    <ThemeToggle />
+    <!-- The title doubles as a link back to the overview -->
+    <h1><a href="/">HomeHub</a></h1>
+
+    <div class="header-actions">
+        <a class="add-link" href="/services/new">+ Add service</a>
+        <ThemeToggle />
+    </div>
 </header>
 
 <main class="content">
@@ -31,7 +35,7 @@
         padding: 1.5rem;
     }
 
-    /* Title on the left, toggle on the right, both vertically centered */
+    /* Title on the left, actions on the right, both vertically centered */
     .site-header {
         display: flex;
         justify-content: space-between;
@@ -41,5 +45,27 @@
     .site-header h1 {
         margin: 0;
         font-size: 1.75rem;
+    }
+
+    /* The title link looks like plain text */
+    .site-header h1 a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    /* Link and toggle side by side */
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .add-link {
+        padding: 0.4rem 0.9rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
     }
 </style>

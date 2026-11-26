@@ -68,3 +68,16 @@ export function getServices() {
         .all();
     return /** @type {Service[]} */ (rows);
 }
+
+/**
+ * Adds a new service at the end of its category.
+ * @param {{ name: string, url: string, icon: string | null, categoryId: number }} service
+ */
+export function addService({ name, url, icon, categoryId }) {
+    // The inner SELECT finds the highest position in this category and adds 1,
+    // so the new service is placed last. COALESCE(..., 0) handles an empty category.
+    db.prepare(`
+        INSERT INTO services (name, url, icon, category_id, position)
+        VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?))
+    `).run(name, url, icon, categoryId, categoryId);
+}
