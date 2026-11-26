@@ -1,21 +1,16 @@
 <script>
     import ServiceTile from '#lib/components/ServiceTile.svelte';
 
-    // Placeholder data, will be moved to the database later
-    const services = [
-        { name: 'Nasgul', url: 'http://192.168.0.10:8080', category: 'Zentral' },
-        { name: 'Portainer01', url: 'http://192.168.0.11:8080', category: 'Zentral', icon: '/icons/portainer.svg' },
-        { name: 'Adguard Home', url: 'http://192.168.0.12:8080', category: 'Zentral', icon: '/icons/adguard-home.svg' },
-        { name: 'Speedtest', url: 'http://192.168.0.13:8080', category: 'Kleine Dienste' },
-    ];
-
-    const categories = ['Zentral', 'Kleine Dienste'];
+    // "data" is whatever the load function in +page.server.js returned
+    /** @type {import('./$types').PageProps} */
+    let { data } = $props();
 </script>
 
-{#each categories as category}
-    <h2>{category}</h2>
+<!-- (category.id) is a key: it tells Svelte how to tell the entries apart -->
+{#each data.categories as category (category.id)}
+    <h2>{category.name}</h2>
     <div class="grid">
-        {#each services.filter((service) => service.category === category) as service}
+        {#each data.services.filter((service) => service.category_id === category.id) as service (service.id)}
             <ServiceTile {service} />
         {/each}
     </div>

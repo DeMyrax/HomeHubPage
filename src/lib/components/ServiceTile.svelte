@@ -1,5 +1,5 @@
 <script>
-    /** @type {{ service: { name: string, url: string, category: string, icon?: string } }} */
+    /** @type {{ service: import('#lib/types.js').Service }} */
     let { service } = $props();
 </script>
 
