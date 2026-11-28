@@ -81,3 +81,32 @@ export function addService({ name, url, icon, categoryId }) {
         VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?))
     `).run(name, url, icon, categoryId, categoryId);
 }
+/**
+ * @param {number} id
+ * @returns {Service | undefined} the service with this id, or undefined if there is none
+ */
+export function getService(id) {
+    const row = db
+        .prepare('SELECT id, name, url, icon, category_id, position FROM services WHERE id = ?')
+        .get(id);
+    return /** @type {Service | undefined} */ (row);
+}
+
+/**
+ * Saves changed values of an existing service. The position stays as it is.
+ * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number }} service
+ */
+export function updateService({ id, name, url, icon, categoryId }) {
+    db.prepare('UPDATE services SET name = ?, url = ?, icon = ?, category_id = ? WHERE id = ?').run(
+        name,
+        url,
+        icon,
+        categoryId,
+        id
+    );
+}
+
+/** @param {number} id */
+export function deleteService(id) {
+    db.prepare('DELETE FROM services WHERE id = ?').run(id);
+}

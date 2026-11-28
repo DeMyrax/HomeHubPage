@@ -1,0 +1,42 @@
+import { getCategories } from './db.js';
+
+/**
+ * Reads the fields of the service form and checks them.
+ * Used by both "add" and "edit", so the rules only exist once.
+ * @param {FormData} formData
+ */
+export function readServiceForm(formData) {
+    // String(... ?? '') turns a missing field into empty text,
+    // trim() removes spaces at the start and end.
+    const name = String(formData.get('name') ?? '').trim();
+    let url = String(formData.get('url') ?? '').trim();
+    const icon = String(formData.get('icon') ?? '').trim();
+    const categoryId = Number(formData.get('category_id'));
+
+    // Typed without a protocol, e.g. "192.168.0.10:8080"? Assume http://,
+    // otherwise the browser would treat it as a path on the dashboard itself.
+    if (url !== '' && !url.includes('://')) {
+        url = 'http://' + url;
+    }
+
+    // Kept as typed, so the form can show them again after an error
+    const values = { name, url, icon, categoryId };
+
+    // Never trust the browser: check everything again on the server.
+    // errorMessage stays null if everything is fine.
+    /** @type {string | null} */
+    let errorMessage = null;
+
+    if (name === '') {
+        errorMessage = 'Please enter a name.';
+    } else if (url === '') {
+        errorMessage = 'Please enter a URL.';
+    } else if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        // Only web addresses are allowed, e.g. "javascript:" links could run code
+        errorMessage = 'The URL must start with http:// or https://';
+    } else if (!getCategories().some((category) => category.id === categoryId)) {
+        errorMessage = 'Please choose a category.';
+    }
+
+    return { values, errorMessage };
+}
