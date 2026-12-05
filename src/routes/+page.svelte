@@ -4,18 +4,42 @@
     // "data" is whatever the load function in +page.server.js returned
     /** @type {import('./$types').PageProps} */
     let { data } = $props();
+
+    // Sort mode on/off. $state, because the page must update when it changes.
+    let sorting = $state(false);
 </script>
 
 {#if data.categories.length === 0}
     <p class="empty">No categories yet. <a href="/categories">Create your first category</a> to get started.</p>
+{:else}
+    <div class="toolbar">
+        <button
+            class="sort-toggle"
+            class:active={sorting}
+            aria-pressed={sorting}
+            onclick={() => (sorting = !sorting)}
+        >
+            {sorting ? '✓ Done' : '⇅ Sort'}
+        </button>
+    </div>
+
+    {#if sorting}
+        <p class="hint">
+            Use ◀ ▶ to move services within their category. To reorder categories, go to
+            <a href="/categories">Categories</a>.
+        </p>
+    {/if}
 {/if}
 
 <!-- (category.id) is a key: it tells Svelte how to tell the entries apart -->
 {#each data.categories as category (category.id)}
+    <!-- {@const} creates a helper variable that only exists in this round of the loop -->
+    {@const services = data.services.filter((service) => service.category_id === category.id)}
+
     <h2>{category.name}</h2>
     <div class="grid">
-        {#each data.services.filter((service) => service.category_id === category.id) as service (service.id)}
-            <ServiceTile {service} />
+        {#each services as service, index (service.id)}
+            <ServiceTile {service} {sorting} isFirst={index === 0} isLast={index === services.length - 1} />
         {/each}
     </div>
 {/each}
@@ -38,5 +62,39 @@
 
     .empty {
         color: var(--text-muted);
+    }
+
+    /* Sort button on the right */
+    .toolbar {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .sort-toggle {
+        padding: 0.4rem 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .sort-toggle:hover {
+        background: var(--surface-hover);
+    }
+
+    /* Highlighted while sort mode is on */
+    .sort-toggle.active {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: white;
+    }
+
+    .hint {
+        margin: 0.75rem 0 0;
+        color: var(--text-muted);
+        font-size: 0.9rem;
     }
 </style>

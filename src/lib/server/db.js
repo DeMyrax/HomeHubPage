@@ -96,17 +96,25 @@ export function getService(id) {
 }
 
 /**
- * Saves changed values of an existing service. The position stays as it is.
+ * Saves changed values of an existing service.
+ * If its category changes, it moves to the end of the new category.
  * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number }} service
  */
 export function updateService({ id, name, url, icon, categoryId }) {
-    db.prepare('UPDATE services SET name = ?, url = ?, icon = ?, category_id = ? WHERE id = ?').run(
-        name,
-        url,
-        icon,
-        categoryId,
-        id
-    );
+    // Inside an UPDATE, "category_id" and "position" still mean the OLD values,
+    // so CASE can compare the old category with the new one (the "?").
+    db.prepare(`
+        UPDATE services
+        SET name = ?,
+            url = ?,
+            icon = ?,
+            position = CASE
+                WHEN category_id = ? THEN position
+                ELSE (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?)
+            END,
+            category_id = ?
+        WHERE id = ?
+    `).run(name, url, icon, categoryId, categoryId, categoryId, id);
 }
 
 /** @param {number} id */
@@ -168,4 +176,73 @@ export function renameCategory(id, name) {
  */
 export function deleteCategory(id) {
     db.prepare('DELETE FROM categories WHERE id = ?').run(id);
+}
+
+/**
+ * Returns a copy of the list in which one id has swapped places with its neighbour.
+ * If it is already at the start (or end), the list comes back unchanged.
+ * @param {number[]} ids - ids in their current display order
+ * @param {number} id - the id to move
+ * @param {number} direction - -1 = one place earlier, 1 = one place later
+ * @returns {number[]}
+ */
+export function moveInList(ids, id, direction) {
+    const index = ids.indexOf(id); // position in the list, or -1 if not found
+    const target = index + direction;
+    if (index === -1 || target < 0 || target >= ids.length) {
+        return ids; // nothing to move
+    }
+
+    const result = [...ids]; // copy, so the original list stays untouched
+    [result[index], result[target]] = [result[target], result[index]]; // swap the two
+    return result;
+}
+
+/**
+ * Saves the order 0, 1, 2, ... for the given ids, all at once in a transaction.
+ * @param {string} table - 'services' or 'categories' (fixed in code, never from user input)
+ * @param {number[]} ids - ids in their new order
+ */
+function savePositions(table, ids) {
+    const update = db.prepare(`UPDATE ${table} SET position = ? WHERE id = ?`);
+
+    // A transaction: either ALL updates are saved, or (if one fails) none of them.
+    db.exec('BEGIN');
+    try {
+        ids.forEach((id, index) => update.run(index, id));
+        db.exec('COMMIT'); // make all changes permanent
+    } catch (error) {
+        db.exec('ROLLBACK'); // undo everything since BEGIN
+        throw error; // pass the error on, so it is not silently swallowed
+    }
+}
+
+/**
+ * Moves a service one place earlier or later within its category.
+ * @param {number} id
+ * @param {number} direction - -1 = earlier, 1 = later
+ */
+export function moveService(id, direction) {
+    const service = getService(id);
+    if (!service) {
+        return;
+    }
+
+    // All services of the same category, in the order they are shown
+    const rows = db
+        .prepare('SELECT id FROM services WHERE category_id = ? ORDER BY position, name')
+        .all(service.category_id);
+    const ids = rows.map((row) => Number(row.id));
+
+    savePositions('services', moveInList(ids, id, direction));
+}
+
+/**
+ * Moves a category one place up or down.
+ * @param {number} id
+ * @param {number} direction - -1 = up, 1 = down
+ */
+export function moveCategory(id, direction) {
+    const ids = getCategories().map((category) => category.id);
+    savePositions('categories', moveInList(ids, id, direction));
 }

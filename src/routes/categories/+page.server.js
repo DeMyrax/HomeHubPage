@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { addCategory, deleteCategory, getCategoriesWithCounts, renameCategory } from '#lib/server/db.js';
+import { addCategory, deleteCategory, getCategoriesWithCounts, moveCategory, renameCategory } from '#lib/server/db.js';
 import { checkCategoryName } from '#lib/server/category-form.js';
 
 /** @type {import('./$types').PageServerLoad} */
@@ -45,5 +45,12 @@ export const actions = {
         const formData = await request.formData();
         deleteCategory(Number(formData.get('id')));
         redirect(303, '/categories');
+    },
+    // Called by the ▲ ▼ buttons. No redirect: with use:enhance the page stays where it is.
+    move: async ({ request }) => {
+        const formData = await request.formData();
+        // Only accept -1 or 1, whatever else might be sent
+        const direction = formData.get('direction') === '-1' ? -1 : 1;
+        moveCategory(Number(formData.get('id')), direction);
     }
 };

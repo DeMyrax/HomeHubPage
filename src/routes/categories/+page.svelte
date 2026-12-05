@@ -1,4 +1,5 @@
 <script>
+    import { enhance } from '$app/forms';
     /** @type {import('./$types').PageProps} */
     let { data, form } = $props();
 
@@ -43,8 +44,29 @@
 {/if}
 
 <ul class="category-list">
-    {#each data.categories as category (category.id)}
+    {#each data.categories as category, index (category.id)}
         <li>
+            <!-- One form, two buttons: only the clicked button sends its "direction" -->
+            <form method="POST" action="?/move" use:enhance class="move-form">
+                <input type="hidden" name="id" value={category.id} />
+                <button
+                    name="direction"
+                    value="-1"
+                    disabled={index === 0}
+                    aria-label="Move {category.name} up"
+                >
+                    ▲
+                </button>
+                <button
+                    name="direction"
+                    value="1"
+                    disabled={index === data.categories.length - 1}
+                    aria-label="Move {category.name} down"
+                >
+                    ▼
+                </button>
+            </form>
+
             <!-- Rename. The hidden field tells the server which category is meant. -->
             <form method="POST" action="?/rename" class="rename-form">
                 <input type="hidden" name="id" value={category.id} />
@@ -185,7 +207,7 @@
     /* Wants 18rem, may grow or shrink. On phones it fills the first line. */
     .rename-form {
         display: flex;
-        flex: 1 1 18rem;
+        flex: 1 1 14rem;
         gap: 0.5rem;
         min-width: 0; 
     }
@@ -203,5 +225,38 @@
     /* Pushes the delete button to the right end of its line */
     .delete-form {
         margin-left: auto;
+    }
+
+    /* Two small stacked arrow buttons */
+    .move-form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    .move-form button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.4rem;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--bg);
+        color: inherit;
+        font-size: 0.65rem;
+    }
+
+    .move-form button:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: white;
+    }
+
+    /* First category can't go up, last can't go down */
+    .move-form button:disabled {
+        opacity: 0.3;
+        cursor: default;
     }
 </style>
