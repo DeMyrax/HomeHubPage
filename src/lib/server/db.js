@@ -1,12 +1,17 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 
 /** @typedef {import('#lib/types.js').Category} Category */
+/** @typedef {import('#lib/types.js').CategoryWithCount} CategoryWithCount */
 /** @typedef {import('#lib/types.js').Service} Service */
 
 // The database is a single file in the "data" folder, which Git ignores.
+const DB_FILE = 'data/homehub.db';
 mkdirSync('data', { recursive: true });
-const db = new DatabaseSync('data/homehub.db');
+
+// Check this BEFORE opening the database, because opening creates the file
+const isNewDatabase = !existsSync(DB_FILE);
+const db = new DatabaseSync(DB_FILE);
 
 // SQLite only enforces links between tables (foreign keys) when this is switched on.
 db.exec('PRAGMA foreign_keys = ON');
@@ -29,16 +34,14 @@ db.exec(`
     );
 `);
 
-seedIfEmpty();
+// Only fill in placeholder data when the database file was just created.
+// If you delete all categories on purpose, they stay deleted after a restart.
+if (isNewDatabase) {
+    seedPlaceholders();
+}
 
-/** Fills an empty database with placeholder data, so the page is not blank on the first start. */
-function seedIfEmpty() {
-    // .get() returns the first matching row, or undefined if there is none
-    const existing = db.prepare('SELECT id FROM categories LIMIT 1').get();
-    if (existing) {
-        return; // there is already data, leave it alone
-    }
-
+/** Fills a brand-new database with placeholder data, so the page is not blank on the first start. */
+function seedPlaceholders() {
     // "?" are placeholders. The values are passed separately in .run(), never glued into the SQL text.
     const insertCategory = db.prepare('INSERT INTO categories (name, position) VALUES (?, ?)');
     const insertService = db.prepare(
@@ -109,4 +112,60 @@ export function updateService({ id, name, url, icon, categoryId }) {
 /** @param {number} id */
 export function deleteService(id) {
     db.prepare('DELETE FROM services WHERE id = ?').run(id);
+}
+
+/** @returns {CategoryWithCount[]} all categories in display order, each with its number of services */
+export function getCategoriesWithCounts() {
+    // LEFT JOIN: puts each category next to its services. "LEFT" keeps categories without services.
+    // GROUP BY + COUNT: squeezes that back into one row per category and counts its services.
+    const rows = db
+        .prepare(
+            `SELECT categories.id, categories.name, categories.position,
+                    COUNT(services.id) AS service_count
+             FROM categories
+             LEFT JOIN services ON services.category_id = categories.id
+             GROUP BY categories.id
+             ORDER BY categories.position, categories.name`
+        )
+        .all();
+    return /** @type {CategoryWithCount[]} */ (rows);
+}
+
+/**
+ * Finds a category by name, ignoring upper and lower case ("media" also finds "Media").
+ * @param {string} name
+ * @returns {Category | undefined}
+ */
+export function findCategoryByName(name) {
+    const row = db
+        .prepare('SELECT id, name, position FROM categories WHERE name = ? COLLATE NOCASE')
+        .get(name);
+    return /** @type {Category | undefined} */ (row);
+}
+
+/**
+ * Adds a new category at the end of the list.
+ * @param {string} name
+ */
+export function addCategory(name) {
+    db.prepare(
+        'INSERT INTO categories (name, position) VALUES (?, (SELECT COALESCE(MAX(position) + 1, 0) FROM categories))'
+    ).run(name);
+}
+
+/**
+ * @param {number} id
+ * @param {string} name
+ */
+export function renameCategory(id, name) {
+    db.prepare('UPDATE categories SET name = ? WHERE id = ?').run(name, id);
+}
+
+/**
+ * Deletes a category. Its services are deleted too, because the services table
+ * was created with "ON DELETE CASCADE".
+ * @param {number} id
+ */
+export function deleteCategory(id) {
+    db.prepare('DELETE FROM categories WHERE id = ?').run(id);
 }

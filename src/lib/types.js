@@ -19,4 +19,10 @@
  * @property {number} position - sort order within its category
  */
 
+/**
+ * A category plus the number of services in it, for the categories page.
+ * The "&" combines both: everything from Category, plus service_count.
+ * @typedef {Category & { service_count: number }} CategoryWithCount
+ */
+
 export {};
