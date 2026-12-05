@@ -17,6 +17,7 @@
     <h1><a href="/">HomeHub</a></h1>
 
     <div class="header-actions">
+        <a class="nav-link" href="/categories">Categories</a>
         <a class="add-link" href="/services/new">+ Add service</a>
         <ThemeToggle />
     </div>
@@ -38,8 +39,10 @@
     /* Title on the left, actions on the right, both vertically centered */
     .site-header {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: 1rem;
     }
 
     .site-header h1 {
@@ -56,8 +59,22 @@
     /* Link and toggle side by side */
     .header-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.75rem;
+    }
+
+    /* Plain text link with a subtle background on hover */
+    .nav-link {
+        padding: 0.4rem 0.75rem;
+        border-radius: 999px;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .nav-link:hover {
+        background: var(--surface-hover);
     }
 
     .add-link {

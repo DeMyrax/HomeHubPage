@@ -6,6 +6,10 @@
     let { data } = $props();
 </script>
 
+{#if data.categories.length === 0}
+    <p class="empty">No categories yet. <a href="/categories">Create your first category</a> to get started.</p>
+{/if}
+
 <!-- (category.id) is a key: it tells Svelte how to tell the entries apart -->
 {#each data.categories as category (category.id)}
     <h2>{category.name}</h2>
@@ -30,5 +34,9 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 1rem;
+    }
+
+    .empty {
+        color: var(--text-muted);
     }
 </style>
