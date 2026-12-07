@@ -25,4 +25,11 @@
  * @typedef {Category & { service_count: number }} CategoryWithCount
  */
 
+/**
+ * An icon stored on the server, for the icon picker.
+ * @typedef {object} Icon
+ * @property {string} name - file name without ending, e.g. "portainer"
+ * @property {string} url - address of the icon, e.g. "/icons/portainer.svg"
+ */
+
 export {};
