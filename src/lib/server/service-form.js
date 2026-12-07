@@ -1,4 +1,5 @@
 import { getCategories } from './db.js';
+import { iconExists } from './icons.js';
 
 /**
  * Reads the fields of the service form and checks them.
@@ -36,6 +37,9 @@ export function readServiceForm(formData) {
         errorMessage = 'The URL must start with http:// or https://';
     } else if (!getCategories().some((category) => category.id === categoryId)) {
         errorMessage = 'Please choose a category.';
+    } else if (icon !== '' && !iconExists(icon)) {
+        // The icon comes from the picker, so this only happens if the file was removed meanwhile
+        errorMessage = 'The chosen icon no longer exists. Please pick another one.';
     }
 
     return { values, errorMessage };

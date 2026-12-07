@@ -13,7 +13,13 @@
     <!-- A service needs a category, so point the user there first -->
     <p class="empty">You need a category first. <a href="/categories">Create one</a>, then come back here.</p>
 {:else}
-    <ServiceForm categories={data.categories} values={form?.values} error={form?.error} submitLabel="Save" />
+    <ServiceForm
+        categories={data.categories}
+        icons={data.icons}
+        values={form?.values}
+        error={form?.error}
+        submitLabel="Save"
+    />
 {/if}
 
 <style>

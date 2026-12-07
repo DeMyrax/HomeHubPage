@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { deleteService, getCategories, getService, updateService } from '#lib/server/db.js';
 import { readServiceForm } from '#lib/server/service-form.js';
+import { listIcons } from '#lib/server/icons.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ params }) {
@@ -10,7 +11,7 @@ export function load({ params }) {
         // Shows SvelteKit's error page, e.g. for /services/999/edit
         error(404, 'Service not found');
     }
-    return { service, categories: getCategories() };
+    return { service, categories: getCategories(), icons: listIcons() };
 }
 
 /** @satisfies {import('./$types').Actions} */

@@ -1,18 +1,21 @@
 <script>
+    import IconPicker from '#lib/components/IconPicker.svelte';
+
     /**
      * @type {{
      *   categories: import('#lib/types.js').Category[],
+     *   icons: import('#lib/types.js').Icon[],
      *   values?: { name: string, url: string, icon: string, categoryId: number },
      *   error?: string,
      *   submitLabel: string,
      *   action?: string
      * }}
      */
-    let { categories, values, error, submitLabel, action } = $props();
+    let { categories, icons, values, error, submitLabel, action } = $props();
 </script>
 
 <!-- Shared by "add" and "edit". Everything that differs comes in as a prop. -->
-<form method="POST" {action} class="service-form">
+<form method="POST" {action} enctype="multipart/form-data" class="service-form">
     {#if error}
         <p class="error">{error}</p>
     {/if}
@@ -48,9 +51,12 @@
         </select>
     </label>
 
+    <IconPicker {icons} selected={values?.icon ?? ''} />
+
     <label>
-        <span>Icon <span class="hint">(optional, e.g. /icons/portainer.svg)</span></span>
-        <input name="icon" value={values?.icon ?? ''} />
+        <span>Or upload your own <span class="hint">(SVG, PNG or WebP, max. 512 KB)</span></span>
+        <!-- accept: the file dialog only offers these types (the server checks again) -->
+        <input type="file" name="icon_file" accept=".svg,.png,.webp" />
     </label>
 
     <div class="form-actions">

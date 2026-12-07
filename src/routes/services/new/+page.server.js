@@ -1,11 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { addService, getCategories } from '#lib/server/db.js';
 import { readServiceForm } from '#lib/server/service-form.js';
+import { listIcons } from '#lib/server/icons.js';
 
 // The form needs the list of categories for its drop-down
 /** @type {import('./$types').PageServerLoad} */
 export function load() {
-    return { categories: getCategories() };
+    return { categories: getCategories(), icons: listIcons() };
 }
 
 /** @satisfies {import('./$types').Actions} */

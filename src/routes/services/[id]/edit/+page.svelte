@@ -29,6 +29,7 @@
 <ServiceForm
     action="?/update"
     categories={data.categories}
+    icons={data.icons}
     {values}
     error={form?.error}
     submitLabel="Save changes"
