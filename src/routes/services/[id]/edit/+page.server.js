@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { deleteService, getCategories, getService, updateService } from '#lib/server/db.js';
+import { listIcons, saveUploadedIcon } from '#lib/server/icons.js';
 import { readServiceForm } from '#lib/server/service-form.js';
-import { listIcons } from '#lib/server/icons.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ params }) {
@@ -18,16 +18,24 @@ export function load({ params }) {
 export const actions = {
     // Called by <form action="?/update">
     update: async ({ request, params }) => {
-        const { values, errorMessage } = readServiceForm(await request.formData());
+        const formData = await request.formData();
+        const { values, errorMessage } = readServiceForm(formData);
         if (errorMessage) {
             return fail(400, { values, error: errorMessage });
+        }
+
+        // Only saved once the other fields are valid, so no stray files are left behind
+        const upload = await saveUploadedIcon(formData.get('icon_file'));
+        if (upload.error) {
+            return fail(400, { values, error: upload.error });
         }
 
         updateService({
             id: Number(params.id),
             name: values.name,
             url: values.url,
-            icon: values.icon || null,
+            // An uploaded file wins over the icon chosen in the picker
+            icon: upload.url ?? (values.icon || null),
             categoryId: values.categoryId
         });
 
