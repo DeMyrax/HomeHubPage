@@ -4,13 +4,15 @@
     /**
      * @type {{
      *   service: import('#lib/types.js').Service,
+     *   status?: boolean,
      *   sorting?: boolean,
      *   isFirst?: boolean,
      *   isLast?: boolean
      * }}
      */
-    // "= false" is the default value when the prop is not passed
-    let { service, sorting = false, isFirst = false, isLast = false } = $props();
+    // "= false" is the default value when the prop is not passed.
+    // status: true = online, false = offline, undefined = not checked yet
+    let { service, status, sorting = false, isFirst = false, isLast = false } = $props();
 </script>
 
 <!-- Wrapper, because a link (the edit button) must not be placed inside another link.
@@ -23,6 +25,15 @@
             <span class="initial">{service.name[0]}</span>
         {/if}
         <span>{service.name}</span>
+         <!-- Small dot in the bottom right corner: green, red, or grey (not checked yet) -->
+        <span
+            class="status-dot"
+            class:online={status === true}
+            class:offline={status === false}
+            role="img"
+            aria-label={status === undefined ? 'Not checked yet' : status ? 'Online' : 'Offline'}
+            title={status === undefined ? 'Not checked yet' : status ? 'Online' : 'Offline'}
+        ></span>
     </a>
 
     {#if sorting}
@@ -183,5 +194,28 @@
     .move:disabled {
         opacity: 0.3;
         cursor: default;
+    }
+
+    /* Status dot in the bottom right corner. Grey until the first check. */
+    .status-dot {
+        position: absolute;
+        right: 0.6rem;
+        bottom: 0.6rem;
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 50%;
+        background: var(--text-muted);
+        opacity: 0.5;
+        box-shadow: 0 0 0 2px var(--surface); /* thin ring, so the dot stands out */
+    }
+
+    .status-dot.online {
+        background: #22c55e;
+        opacity: 1;
+    }
+
+    .status-dot.offline {
+        background: #ef4444;
+        opacity: 1;
     }
 </style>

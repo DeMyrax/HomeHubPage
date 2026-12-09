@@ -1,5 +1,6 @@
 <script>
     import ServiceTile from '#lib/components/ServiceTile.svelte';
+    import { invalidate } from '$app/navigation';
 
     // "data" is whatever the load function in +page.server.js returned
     /** @type {import('./$types').PageProps} */
@@ -7,6 +8,13 @@
 
     // Sort mode on/off. $state, because the page must update when it changes.
     let sorting = $state(false);
+
+    // While this page is open, ask the server for fresh statuses every 30 seconds.
+    // $effect runs once the page is shown. The function it returns runs when the page is left.
+    $effect(() => {
+        const timer = setInterval(() => invalidate('app:status'), 30 * 1000);
+        return () => clearInterval(timer);
+    });
 </script>
 
 {#if data.categories.length === 0}
@@ -39,7 +47,13 @@
     <h2>{category.name}</h2>
     <div class="grid">
         {#each services as service, index (service.id)}
-            <ServiceTile {service} {sorting} isFirst={index === 0} isLast={index === services.length - 1} />
+            <ServiceTile
+                {service}
+                status={data.statuses[service.id]}
+                {sorting}
+                isFirst={index === 0}
+                isLast={index === services.length - 1}
+            />
         {/each}
     </div>
 {/each}
@@ -97,4 +111,6 @@
         color: var(--text-muted);
         font-size: 0.9rem;
     }
+
+    
 </style>

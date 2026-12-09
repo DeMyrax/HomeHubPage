@@ -1,12 +1,17 @@
 import { getCategories, getServices, moveService } from '#lib/server/db.js';
+import { getStatuses } from '#lib/server/status.js';
 
 // Runs on the server before the page is shown. Whatever it returns
 // becomes the "data" prop of +page.svelte.
 /** @type {import('./$types').PageServerLoad} */
-export function load() {
+export function load({ depends }) {
+    // A label for this load function: invalidate('app:status') in the page runs it again
+    depends('app:status');
+
     return {
         categories: getCategories(),
-        services: getServices()
+        services: getServices(),
+        statuses: getStatuses()
     };
 }
 
