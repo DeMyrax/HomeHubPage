@@ -117,3 +117,17 @@ export async function saveUploadedIcon(file) {
     writeFileSync(join(ICON_DIR, fileName), data);
     return { url: `/icons/${fileName}`, error: null };
 }
+
+/**
+ * Stores an icon that was downloaded from the online collection.
+ * @param {string} file - file name, e.g. "frigate-light.svg"
+ * @param {Uint8Array} data - the file content
+ * @returns {import('#lib/types.js').Icon} the stored icon
+ */
+export function storeIcon(file, data) {
+    if (!VALID_FILE_NAME.test(file)) {
+        throw new Error(`Invalid icon file name: ${file}`);
+    }
+    writeFileSync(join(ICON_DIR, file), data);
+    return { name: file.replace(/\.[a-z]+$/, ''), url: `/icons/${file}` };
+}

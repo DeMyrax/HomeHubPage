@@ -7,13 +7,117 @@
      */
     let { icons, selected = '' } = $props();
 
+    // ---------- On this server ----------
+
     // Text in the filter field. bind:value keeps it in sync with what is typed.
     // The field has no "name", so it is not sent to the server.
     let filter = $state('');
 
+    // Icons downloaded from the online collection while this form is open
+    /** @type {import('#lib/types.js').Icon[]} */
+    let downloaded = $state([]);
+
+    // Address of the icon downloaded last; it is selected automatically
+    let justDownloaded = $state('');
+
+    // Newly downloaded icons first (so they are visible without scrolling), then all others
+    let allIcons = $derived([
+        ...downloaded,
+        ...icons.filter((icon) => !downloaded.some((newIcon) => newIcon.url === icon.url))
+    ]);
+
+    // The icon that should be checked: the one just downloaded, otherwise the saved one
+    let checkedUrl = $derived(justDownloaded || selected);
+
     /** @param {import('#lib/types.js').Icon} icon */
     function matchesFilter(icon) {
         return icon.name.includes(filter.trim().toLowerCase());
+    }
+
+    // ---------- Online ----------
+
+    let onlineQuery = $state('');
+
+    /** @type {{ name: string, file: string, preview: string }[]} */
+    let onlineResults = $state([]);
+
+    // 'idle' = nothing searched yet, 'loading', 'done', or 'offline' = collection not reachable
+    let onlineStatus = $state('idle');
+
+    let downloading = $state(''); // file name of the icon being downloaded right now
+    let downloadError = $state('');
+
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let searchTimer;
+
+    // Called on every keystroke. Only searches once typing pauses for 300 ms,
+    // instead of asking the server for every single letter ("debouncing").
+    function scheduleSearch() {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(searchOnline, 300);
+    }
+
+    async function searchOnline() {
+        const query = onlineQuery.trim();
+        if (query.length < 2) {
+            onlineResults = [];
+            onlineStatus = 'idle';
+            return;
+        }
+
+        onlineStatus = 'loading';
+        try {
+            // encodeURIComponent makes the text safe to put into an address (spaces, & etc.)
+            const response = await fetch(`/api/icons/search?q=${encodeURIComponent(query)}`);
+            const result = await response.json();
+
+            // Typed on in the meantime? Then a newer search is coming, ignore this answer.
+            if (query !== onlineQuery.trim()) {
+                return;
+            }
+            onlineResults = result.icons;
+            onlineStatus = result.online ? 'done' : 'offline';
+        } catch {
+            onlineStatus = 'offline';
+        }
+    }
+
+    /** @param {{ name: string, file: string }} icon */
+    async function download(icon) {
+        downloading = icon.file;
+        downloadError = '';
+        try {
+            const response = await fetch('/api/icons/download', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ file: icon.file })
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                downloadError = result.error ?? `"${icon.name}" could not be downloaded.`;
+                return;
+            }
+
+            // Put it at the front of "On this server", select it, and clear the filter so it is visible
+            downloaded = [result.icon, ...downloaded.filter((newIcon) => newIcon.url !== result.icon.url)];
+            justDownloaded = result.icon.url;
+            filter = '';
+        } catch {
+            downloadError = 'The server could not be reached.';
+        } finally {
+            // Runs in every case, after success and after errors
+            downloading = '';
+        }
+    }
+
+    /** @param {KeyboardEvent} event */
+    function searchOnEnter(event) {
+        // Enter in a text field would normally submit the whole service form
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            clearTimeout(searchTimer);
+            searchOnline();
+        }
     }
 </script>
 
@@ -21,25 +125,76 @@
 <fieldset class="icon-picker">
     <legend>Icon</legend>
 
-    <input class="filter" type="search" placeholder="Filter icons…" aria-label="Filter icons" bind:value={filter} />
+    <!-- ---------- On this server ---------- -->
+    <span class="section-title">On this server</span>
+
+    <input class="search" type="search" placeholder="Filter icons…" aria-label="Filter icons" bind:value={filter} />
 
     <div class="choices">
         <!-- Each choice is a radio button. Only the checked one's value is sent as "icon". -->
         <label class="choice">
-            <input type="radio" name="icon" value="" checked={selected === ''} />
+            <input type="radio" name="icon" value="" checked={checkedUrl === ''} />
             <span class="none">–</span>
             <span class="label">No icon</span>
         </label>
 
-        {#each icons as icon (icon.url)}
+        {#each allIcons as icon (icon.url)}
             <!-- hidden instead of {#if}: hidden radios still belong to the form,
                  so the chosen icon is still sent even when the filter hides it -->
             <label class="choice" hidden={!matchesFilter(icon)} title={icon.name}>
-                <input type="radio" name="icon" value={icon.url} checked={icon.url === selected} />
+                <input type="radio" name="icon" value={icon.url} checked={icon.url === checkedUrl} />
                 <img src={icon.url} alt="" width="32" height="32" loading="lazy" />
                 <span class="label">{icon.name}</span>
             </label>
         {/each}
+    </div>
+
+    <!-- ---------- Online ---------- -->
+    <div class="online">
+        <span class="section-title">Online <span class="hint">(dashboard-icons collection)</span></span>
+
+        <input
+            class="search"
+            type="search"
+            placeholder="Search online, e.g. frigate"
+            aria-label="Search the online icon collection"
+            bind:value={onlineQuery}
+            oninput={scheduleSearch}
+            onkeydown={searchOnEnter}
+        />
+
+        {#if onlineStatus === 'loading'}
+            <p class="status">Searching…</p>
+        {:else if onlineStatus === 'offline'}
+            <p class="status">
+                The online collection can't be reached. The icons above still work without internet.
+            </p>
+        {:else if onlineStatus === 'done' && onlineResults.length === 0}
+            <p class="status">No icons found.</p>
+        {/if}
+
+        {#if downloadError}
+            <p class="status error">{downloadError}</p>
+        {/if}
+
+        {#if onlineResults.length > 0}
+            <div class="choices">
+                {#each onlineResults as icon (icon.file)}
+                    <!-- type="button": a plain button inside a form would submit the form -->
+                    <button
+                        type="button"
+                        class="choice"
+                        title="Download {icon.name}"
+                        disabled={downloading !== ''}
+                        onclick={() => download(icon)}
+                    >
+                        <!-- The preview comes straight from the online collection -->
+                        <img src={icon.preview} alt="" width="32" height="32" loading="lazy" />
+                        <span class="label">{downloading === icon.file ? 'Loading…' : icon.name}</span>
+                    </button>
+                {/each}
+            </div>
+        {/if}
     </div>
 </fieldset>
 
@@ -60,7 +215,17 @@
         font-weight: 600;
     }
 
-    .filter {
+    .section-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .hint {
+        font-weight: normal;
+    }
+
+    .search {
         padding: 0.55rem 0.75rem;
         border: 1px solid var(--border);
         border-radius: 8px;
@@ -94,6 +259,18 @@
         cursor: pointer;
     }
 
+    /* Online results are buttons: remove the browser's default button look */
+    button.choice {
+        background: none;
+        color: inherit;
+        font: inherit;
+    }
+
+    button.choice:disabled {
+        opacity: 0.6;
+        cursor: wait;
+    }
+
     /* Our display: flex above would otherwise override the hidden attribute */
     .choice[hidden] {
         display: none;
@@ -109,8 +286,9 @@
         background: var(--surface-hover);
     }
 
-    /* Visible focus ring when using the keyboard (arrow keys switch between choices) */
-    .choice:has(input:focus-visible) {
+    /* Visible focus ring when using the keyboard */
+    .choice:has(input:focus-visible),
+    button.choice:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
     }
@@ -146,5 +324,22 @@
         white-space: nowrap;
         font-size: 0.7rem;
         color: var(--text-muted);
+    }
+
+    .online {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+
+    .status {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .status.error {
+        color: light-dark(#9b1c1c, #fca5a5);
     }
 </style>
