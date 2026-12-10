@@ -21,8 +21,8 @@
     // Choices for the "Status check" drop-down. "value" is what gets saved in the database.
     const statusOptions = [
         { value: 'on', label: 'On' },
-        { value: 'maintenance', label: 'Maintenance (Shown as unavailable)' },
-        { value: 'off', label: 'Off (No status check)' }
+        { value: 'maintenance', label: 'Maintenance (shown as unavailable)' },
+        { value: 'off', label: 'Off (no status check)' }
     ];
 </script>
 
