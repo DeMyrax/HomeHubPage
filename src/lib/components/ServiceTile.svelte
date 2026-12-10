@@ -4,36 +4,67 @@
     /**
      * @type {{
      *   service: import('#lib/types.js').Service,
-     *   status?: boolean,
+     *   status?: import('#lib/types.js').ServiceStatus,
      *   sorting?: boolean,
      *   isFirst?: boolean,
      *   isLast?: boolean
      * }}
      */
     // "= false" is the default value when the prop is not passed.
-    // status: true = online, false = offline, undefined = not checked yet
+    // status: result of the last check, undefined = not checked (yet)
     let { service, status, sorting = false, isFirst = false, isLast = false } = $props();
+
+    // Text for the tooltip and for screen readers.
+    // $derived.by takes a function and runs it again whenever service or status change.
+    let statusLabel = $derived.by(() => {
+        if (service.status_mode === 'off') return ''; // link only, nothing to say
+        if (service.status_mode === 'maintenance') return 'Maintenance: not available';
+        if (status === undefined) return 'Not checked yet';
+        if (!status.online) return 'Offline';
+        // A very fast answer is rounded down to 0, "< 1 ms" reads better than "0 ms"
+        return status.responseTime === 0 ? 'Online · < 1 ms' : `Online · ${status.responseTime} ms`;
+    });
 </script>
 
 <!-- Wrapper, because a link (the edit button) must not be placed inside another link.
      class:sorting adds the class "sorting" while sort mode is on. -->
-<div class="tile-wrapper" class:sorting>
-    <a class="tile" href={service.url} target="_blank">
+<div class="tile-wrapper" class:sorting class:maintenance={service.status_mode === 'maintenance'}>
+    <!-- title: tooltip when hovering the tile. "|| undefined" leaves it out completely if empty. -->
+    <a class="tile" href={service.url} target="_blank" title={statusLabel || undefined}>
         {#if service.icon}
             <img src={service.icon} alt={service.name} width="40" height="40" />
         {:else}
             <span class="initial">{service.name[0]}</span>
         {/if}
         <span>{service.name}</span>
-         <!-- Small dot in the bottom right corner: green, red, or grey (not checked yet) -->
-        <span
-            class="status-dot"
-            class:online={status === true}
-            class:offline={status === false}
-            role="img"
-            aria-label={status === undefined ? 'Not checked yet' : status ? 'Online' : 'Offline'}
-            title={status === undefined ? 'Not checked yet' : status ? 'Online' : 'Offline'}
-        ></span>
+
+        <!-- Bottom right corner: dot, wrench, or nothing, depending on the status check setting -->
+        {#if service.status_mode === 'on'}
+            <!-- Green, red, or grey (not checked yet). "?." gives undefined if status is missing. -->
+            <span
+                class="status-dot"
+                class:online={status?.online === true}
+                class:offline={status?.online === false}
+                role="img"
+                aria-label={statusLabel}
+            ></span>
+        {:else if service.status_mode === 'maintenance'}
+            <!-- Wrench icon from Tabler Icons (MIT license). currentColor = same color as the text. -->
+            <svg
+                class="maintenance-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                role="img"
+                aria-label={statusLabel}
+            >
+                <path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5" />
+            </svg>
+        {/if}
+        <!-- "off": no status at all, the tile is just a link -->
     </a>
 
     {#if sorting}
@@ -217,5 +248,20 @@
     .status-dot.offline {
         background: #ef4444;
         opacity: 1;
+    }
+
+        /* Maintenance: only the tile is faded, the edit button stays fully visible */
+    .maintenance .tile {
+        opacity: 0.5;
+    }
+
+    /* Same corner as the status dot, a little bigger so the shape is recognisable */
+    .maintenance-icon {
+        position: absolute;
+        right: 0.45rem;
+        bottom: 0.45rem;
+        width: 0.9rem;
+        height: 0.9rem;
+        color: var(--text-muted);
     }
 </style>

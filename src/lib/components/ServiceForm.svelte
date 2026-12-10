@@ -5,13 +5,25 @@
      * @type {{
      *   categories: import('#lib/types.js').Category[],
      *   icons: import('#lib/types.js').Icon[],
-     *   values?: { name: string, url: string, icon: string, categoryId: number },
+     *   values?: {
+     *     name: string,
+     *     url: string,
+     *     icon: string,
+     *     categoryId: number,
+     *     statusMode: import('#lib/types.js').StatusMode
+     *   },
      *   error?: string,
      *   submitLabel: string,
      *   action?: string
      * }}
      */
     let { categories, icons, values, error, submitLabel, action } = $props();
+    // Choices for the "Status check" drop-down. "value" is what gets saved in the database.
+    const statusOptions = [
+        { value: 'on', label: 'On' },
+        { value: 'maintenance', label: 'Maintenance (Shown as unavailable)' },
+        { value: 'off', label: 'Off (No status check)' }
+    ];
 </script>
 
 <!-- Shared by "add" and "edit". Everything that differs comes in as a prop. -->
@@ -46,6 +58,18 @@
             {#each categories as category (category.id)}
                 <option value={category.id} selected={category.id === values?.categoryId}>
                     {category.name}
+                </option>
+            {/each}
+        </select>
+    </label>
+
+    <label>
+        Status check
+        <select name="status_mode">
+            {#each statusOptions as option (option.value)}
+                <!-- A new service has no values yet, so "on" is preselected -->
+                <option value={option.value} selected={option.value === (values?.statusMode ?? 'on')}>
+                    {option.label}
                 </option>
             {/each}
         </select>

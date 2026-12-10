@@ -11,7 +11,8 @@
             name: data.service.name,
             url: data.service.url,
             icon: data.service.icon ?? '',
-            categoryId: data.service.category_id
+            categoryId: data.service.category_id,
+            statusMode: data.service.status_mode
         }
     );
 

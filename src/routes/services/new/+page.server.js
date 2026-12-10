@@ -30,7 +30,8 @@ export const actions = {
             url: values.url,
             // An uploaded file wins over the icon chosen in the picker
             icon: upload.url ?? (values.icon || null),
-            categoryId: values.categoryId
+            categoryId: values.categoryId,
+            statusMode: values.statusMode
         });
 
         // 303 "see other": after saving, send the browser back to the overview

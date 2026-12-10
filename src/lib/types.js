@@ -9,6 +9,14 @@
  */
 
 /**
+ * How the status of a service is handled. Only these three values are allowed:
+ * - "on": checked regularly, green or red dot
+ * - "maintenance": not checked, tile is marked as not available
+ * - "off": not checked, no status at all (e.g. bookmarks and external sites)
+ * @typedef {'on' | 'maintenance' | 'off'} StatusMode
+ */
+
+/**
  * A service is one tile on the dashboard.
  * @typedef {object} Service
  * @property {number} id
@@ -17,6 +25,14 @@
  * @property {string | null} icon - path to the icon, or null if there is none
  * @property {number} category_id - id of the category this service belongs to
  * @property {number} position - sort order within its category
+ * @property {StatusMode} status_mode - whether and how the status is checked
+ */
+
+/**
+ * Result of the last status check of a service.
+ * @typedef {object} ServiceStatus
+ * @property {boolean} online - true if something answered
+ * @property {number | null} responseTime - milliseconds until the connection was open, null if offline
  */
 
 /**

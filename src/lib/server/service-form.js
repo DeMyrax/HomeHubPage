@@ -1,6 +1,9 @@
 import { getCategories } from './db.js';
 import { iconExists } from './icons.js';
 
+/** @type {import('#lib/types.js').StatusMode[]} */
+const STATUS_MODES = ['on', 'maintenance', 'off'];
+
 /**
  * Reads the fields of the service form and checks them.
  * Used by both "add" and "edit", so the rules only exist once.
@@ -13,6 +16,10 @@ export function readServiceForm(formData) {
     let url = String(formData.get('url') ?? '').trim();
     const icon = String(formData.get('icon') ?? '').trim();
     const categoryId = Number(formData.get('category_id'));
+    // find() returns the matching allowed value, or undefined if the form sent something else.
+    // The form only offers the three values, so "something else" means a tampered request: use "on".
+    const statusMode = STATUS_MODES.find((mode) => mode === formData.get('status_mode')) ?? 'on';
+
 
     // Typed without a protocol, e.g. "192.168.0.10:8080"? Assume http://,
     // otherwise the browser would treat it as a path on the dashboard itself.
@@ -21,7 +28,7 @@ export function readServiceForm(formData) {
     }
 
     // Kept as typed, so the form can show them again after an error
-    const values = { name, url, icon, categoryId };
+    const values = { name, url, icon, categoryId, statusMode };
 
     // Never trust the browser: check everything again on the server.
     // errorMessage stays null if everything is fine.

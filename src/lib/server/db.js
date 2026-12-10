@@ -4,6 +4,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 /** @typedef {import('#lib/types.js').Category} Category */
 /** @typedef {import('#lib/types.js').CategoryWithCount} CategoryWithCount */
 /** @typedef {import('#lib/types.js').Service} Service */
+/** @typedef {import('#lib/types.js').StatusMode} StatusMode */
 
 // The database is a single file in the "data" folder, which Git ignores.
 const DB_FILE = 'data/homehub.db';
@@ -34,10 +35,34 @@ db.exec(`
     );
 `);
 
+// Columns that were added later. "CREATE TABLE IF NOT EXISTS" never changes a table that
+// already exists, so new columns are added here, for new and existing databases alike.
+// CHECK: the database itself refuses any value other than these three.
+addColumnIfMissing(
+    'services',
+    'status_mode',
+    "TEXT NOT NULL DEFAULT 'on' CHECK (status_mode IN ('on', 'maintenance', 'off'))"
+);
+
 // Only fill in placeholder data when the database file was just created.
 // If you delete all categories on purpose, they stay deleted after a restart.
 if (isNewDatabase) {
     seedPlaceholders();
+}
+
+/**
+ * Adds a column to a table, but only if the table doesn't have it yet.
+ * @param {string} table - fixed in code, never from user input
+ * @param {string} column - name of the new column, fixed in code
+ * @param {string} definition - type and rules of the column, written as in CREATE TABLE
+ */
+function addColumnIfMissing(table, column, definition) {
+    // PRAGMA table_info returns one row per column of the table, with its name in "name"
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+    if (!columns.some((info) => info.name === column)) {
+        // Existing rows get the DEFAULT value, e.g. 'on' for status_mode
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
 }
 
 /** Fills a brand-new database with placeholder data, so the page is not blank on the first start. */
@@ -67,30 +92,35 @@ export function getCategories() {
 /** @returns {Service[]} all services in display order */
 export function getServices() {
     const rows = db
-        .prepare('SELECT id, name, url, icon, category_id, position FROM services ORDER BY position, name')
+        .prepare(
+            'SELECT id, name, url, icon, category_id, position, status_mode FROM services ORDER BY position, name'
+        )
         .all();
     return /** @type {Service[]} */ (rows);
 }
 
 /**
  * Adds a new service at the end of its category.
- * @param {{ name: string, url: string, icon: string | null, categoryId: number }} service
+ * @param {{ name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode }} service
  */
-export function addService({ name, url, icon, categoryId }) {
+export function addService({ name, url, icon, categoryId, statusMode }) {
     // The inner SELECT finds the highest position in this category and adds 1,
     // so the new service is placed last. COALESCE(..., 0) handles an empty category.
     db.prepare(`
-        INSERT INTO services (name, url, icon, category_id, position)
-        VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?))
-    `).run(name, url, icon, categoryId, categoryId);
+        INSERT INTO services (name, url, icon, category_id, status_mode, position)
+        VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?))
+    `).run(name, url, icon, categoryId, statusMode, categoryId);
 }
+
 /**
  * @param {number} id
  * @returns {Service | undefined} the service with this id, or undefined if there is none
  */
 export function getService(id) {
     const row = db
-        .prepare('SELECT id, name, url, icon, category_id, position FROM services WHERE id = ?')
+        .prepare(
+            'SELECT id, name, url, icon, category_id, position, status_mode FROM services WHERE id = ?'
+        )
         .get(id);
     return /** @type {Service | undefined} */ (row);
 }
@@ -98,9 +128,9 @@ export function getService(id) {
 /**
  * Saves changed values of an existing service.
  * If its category changes, it moves to the end of the new category.
- * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number }} service
+ * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode }} service
  */
-export function updateService({ id, name, url, icon, categoryId }) {
+export function updateService({ id, name, url, icon, categoryId, statusMode }) {
     // Inside an UPDATE, "category_id" and "position" still mean the OLD values,
     // so CASE can compare the old category with the new one (the "?").
     db.prepare(`
@@ -108,13 +138,14 @@ export function updateService({ id, name, url, icon, categoryId }) {
         SET name = ?,
             url = ?,
             icon = ?,
+            status_mode = ?,
             position = CASE
                 WHEN category_id = ? THEN position
                 ELSE (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?)
             END,
             category_id = ?
         WHERE id = ?
-    `).run(name, url, icon, categoryId, categoryId, categoryId, id);
+    `).run(name, url, icon, statusMode, categoryId, categoryId, categoryId, id);
 }
 
 /** @param {number} id */

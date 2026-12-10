@@ -36,7 +36,8 @@ export const actions = {
             url: values.url,
             // An uploaded file wins over the icon chosen in the picker
             icon: upload.url ?? (values.icon || null),
-            categoryId: values.categoryId
+            categoryId: values.categoryId,
+            statusMode: values.statusMode
         });
 
         redirect(303, '/');
