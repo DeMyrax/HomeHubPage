@@ -1,13 +1,15 @@
 <script>
     import ServiceTile from '#lib/components/ServiceTile.svelte';
     import { invalidate } from '$app/navigation';
+    import { page } from '$app/state';
 
     // "data" is whatever the load function in +page.server.js returned
     /** @type {import('./$types').PageProps} */
     let { data } = $props();
 
-    // Sort mode on/off. $state, because the page must update when it changes.
-    let sorting = $state(false);
+    // Sort mode is on while the address ends with "?sort" (the menu links there).
+    // page.url is the current address. $derived updates "sorting" whenever it changes.
+    let sorting = $derived(page.url.searchParams.has('sort'));
 
     // While this page is open, ask the server for fresh statuses every 30 seconds.
     // $effect runs once the page is shown. The function it returns runs when the page is left.
@@ -19,24 +21,17 @@
 
 {#if data.categories.length === 0}
     <p class="empty">No categories yet. <a href="/categories">Create your first category</a> to get started.</p>
-{:else}
-    <div class="toolbar">
-        <button
-            class="sort-toggle"
-            class:active={sorting}
-            aria-pressed={sorting}
-            onclick={() => (sorting = !sorting)}
-        >
-            {sorting ? '✓ Done' : '⇅ Sort'}
-        </button>
-    </div>
+{/if}
 
-    {#if sorting}
-        <p class="hint">
+{#if sorting}
+    <!-- Only visible in sort mode. "Done" goes back to the plain address, which ends sort mode. -->
+    <div class="sort-bar">
+        <p>
             Use ◀ ▶ to move services within their category. To reorder categories, go to
             <a href="/categories">Categories</a>.
         </p>
-    {/if}
+        <a class="done" href="/">✓ Done</a>
+    </div>
 {/if}
 
 <!-- (category.id) is a key: it tells Svelte how to tell the entries apart -->
@@ -78,39 +73,31 @@
         color: var(--text-muted);
     }
 
-    /* Sort button on the right */
-    .toolbar {
+    /* Hint and "Done" side by side, wraps on narrow screens */
+    .sort-bar {
         display: flex;
-        justify-content: flex-end;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border: 1px dashed var(--accent);
+        border-radius: 12px;
     }
 
-    .sort-toggle {
-        padding: 0.4rem 0.9rem;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: var(--surface);
-        color: inherit;
-        font: inherit;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .sort-toggle:hover {
-        background: var(--surface-hover);
-    }
-
-    /* Highlighted while sort mode is on */
-    .sort-toggle.active {
-        border-color: var(--accent);
-        background: var(--accent);
-        color: white;
-    }
-
-    .hint {
-        margin: 0.75rem 0 0;
+    .sort-bar p {
+        margin: 0;
         color: var(--text-muted);
         font-size: 0.9rem;
     }
 
-    
+    .done {
+        padding: 0.4rem 0.9rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: white;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
 </style>

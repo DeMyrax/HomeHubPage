@@ -68,8 +68,10 @@
     </a>
 
     {#if sorting}
-        <!-- One form, two buttons: only the clicked button sends its "direction" -->
-        <form method="POST" action="?/move" use:enhance>
+        <!-- One form, two buttons: only the clicked button sends its "direction".
+        "?sort&/move": after the action, SvelteKit goes to this address minus "/move",
+        i.e. "/?sort", so sort mode stays on. With just "?/move" it would land on "/". -->
+        <form method="POST" action="?sort&/move" use:enhance>
             <input type="hidden" name="id" value={service.id} />
             <button
                 class="move move-left"
