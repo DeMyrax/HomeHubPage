@@ -2,6 +2,7 @@
     import ServiceTile from '#lib/components/ServiceTile.svelte';
     import { invalidate } from '$app/navigation';
     import { page } from '$app/state';
+    import { search, groupServices } from '#lib/search.svelte.js';
 
     // "data" is whatever the load function in +page.server.js returned
     /** @type {import('./$types').PageProps} */
@@ -10,6 +11,13 @@
     // Sort mode is on while the address ends with "?sort" (the menu links there).
     // page.url is the current address. $derived updates "sorting" whenever it changes.
     let sorting = $derived(page.url.searchParams.has('sort'));
+
+    // Categories with their services, filtered by the search. In sort mode the search is
+    // ignored, so ◀ ▶ always see every neighbour. Recalculated whenever one of the inputs changes.
+    let groups = $derived(groupServices(data.categories, data.services, sorting ? '' : search.query));
+
+    // Something was typed, but nothing matches
+    let noMatches = $derived(!sorting && search.query.trim() !== '' && groups.length === 0);
 
     // While this page is open, ask the server for fresh statuses every 30 seconds.
     // $effect runs once the page is shown. The function it returns runs when the page is left.
@@ -34,20 +42,21 @@
     </div>
 {/if}
 
-<!-- (category.id) is a key: it tells Svelte how to tell the entries apart -->
-{#each data.categories as category (category.id)}
-    <!-- {@const} creates a helper variable that only exists in this round of the loop -->
-    {@const services = data.services.filter((service) => service.category_id === category.id)}
+{#if noMatches}
+    <p class="empty">No services match "{search.query}".</p>
+{/if}
 
-    <h2>{category.name}</h2>
+<!-- (group.category.id) is a key: it tells Svelte how to tell the entries apart -->
+{#each groups as group (group.category.id)}
+    <h2>{group.category.name}</h2>
     <div class="grid">
-        {#each services as service, index (service.id)}
+        {#each group.services as service, index (service.id)}
             <ServiceTile
                 {service}
                 status={data.statuses[service.id]}
                 {sorting}
                 isFirst={index === 0}
-                isLast={index === services.length - 1}
+                isLast={index === group.services.length - 1}
             />
         {/each}
     </div>
