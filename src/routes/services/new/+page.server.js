@@ -1,7 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { addService, getCategories } from '#lib/server/db.js';
 import { listIcons, saveUploadedIcon } from '#lib/server/icons.js';
 import { readServiceForm } from '#lib/server/service-form.js';
+import { addService, getCategories, saveLinks } from '#lib/server/db.js';
 
 // The form needs the categories for its drop-down and the icons for the picker
 /** @type {import('./$types').PageServerLoad} */
@@ -25,14 +25,17 @@ export const actions = {
             return fail(400, { values, error: upload.error });
         }
 
-        addService({
+        const id = addService({
             name: values.name,
             url: values.url,
             // An uploaded file wins over the icon chosen in the picker
             icon: upload.url ?? (values.icon || null),
             categoryId: values.categoryId,
-            statusMode: values.statusMode
+            statusMode: values.statusMode,
+            note: values.note
         });
+        // The links need the id of the new service, so they are saved afterwards
+        saveLinks(id, values.links);
 
         // 303 "see other": after saving, send the browser back to the overview
         redirect(303, '/');

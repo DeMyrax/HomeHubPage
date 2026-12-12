@@ -10,7 +10,9 @@
      *     url: string,
      *     icon: string,
      *     categoryId: number,
-     *     statusMode: import('#lib/types.js').StatusMode
+     *     statusMode: import('#lib/types.js').StatusMode,
+     *     note: string,
+     *     links: { label: string, url: string }[]
      *   },
      *   error?: string,
      *   submitLabel: string,
@@ -24,6 +26,32 @@
         { value: 'maintenance', label: 'Maintenance (shown as unavailable)' },
         { value: 'off', label: 'Off (no status check)' }
     ];
+
+    // Each link row gets a number that never repeats. Svelte uses it to tell the rows apart,
+    // so removing a row in the middle removes exactly that row. It is not saved anywhere.
+    let nextKey = 0;
+
+    /**
+     * @param {{ label: string, url: string }} [link] - an existing link, or nothing for an empty row
+     * @returns {{ key: number, label: string, url: string }}
+     */
+    function newRow(link = { label: '', url: '' }) {
+        nextKey += 1;
+        return { key: nextKey, label: link.label, url: link.url };
+    }
+
+    // The link rows shown in the form, starting with the saved links.
+    // A $derived declared with "let" can also be changed by assigning a new list to it.
+    let rows = $derived((values?.links ?? []).map((link) => newRow(link)));
+
+    function addRow() {
+        rows = [...rows, newRow()]; // a new list: the old rows plus one empty row
+    }
+
+    /** @param {number} key */
+    function removeRow(key) {
+        rows = rows.filter((row) => row.key !== key); // a new list without this row
+    }
 </script>
 
 <!-- Shared by "add" and "edit". Everything that differs comes in as a prop. -->
@@ -83,6 +111,38 @@
         <input type="file" name="icon_file" accept=".svg,.png,.webp" />
     </label>
 
+    <label>
+        <span>Note <span class="hint">(optional, shown in the info panel, max. 500 characters)</span></span>
+        <!-- maxlength: the browser stops at 500 characters (the server checks again) -->
+        <textarea name="note" rows="3" maxlength="500" value={values?.note ?? ''}></textarea>
+    </label>
+
+    <!-- fieldset + legend: groups the link rows under one heading, also for screen readers -->
+    <fieldset class="links">
+        <legend>Additional links <span class="hint">(optional, shown in the info panel)</span></legend>
+
+        {#each rows as row (row.key)}
+            <div class="link-row">
+                <!-- Same names in every row: the server reads them all with getAll() -->
+                <input name="link_label" placeholder="Label, e.g. Admin" aria-label="Link label" value={row.label} />
+                <input
+                    name="link_url"
+                    type="text"
+                    inputmode="url"
+                    placeholder="URL"
+                    aria-label="Link URL"
+                    value={row.url}
+                />
+                <!-- type="button": only runs removeRow, does not submit the form -->
+                <button type="button" class="remove-link" aria-label="Remove link" onclick={() => removeRow(row.key)}>
+                    ✕
+                </button>
+            </div>
+        {/each}
+
+        <button type="button" class="add-link" onclick={addRow}>+ Add link</button>
+    </fieldset>
+
     <div class="form-actions">
         <a href="/">Cancel</a>
         <button type="submit">{submitLabel}</button>
@@ -107,7 +167,8 @@
     }
 
     input,
-    select {
+    select,
+    textarea {
         padding: 0.55rem 0.75rem;
         border: 1px solid var(--border);
         border-radius: 8px;
@@ -115,6 +176,65 @@
         color: inherit;
         font: inherit; /* form fields use their own font by default */
         font-weight: normal;
+        
+    }
+
+    /* Let the note field only grow downwards, not sideways */
+    textarea {
+        resize: vertical;
+    }
+
+    /* No browser frame around the group, the legend looks like the other labels */
+    .links {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+
+    .links legend {
+        margin-bottom: 0.35rem;
+        padding: 0;
+        font-weight: 600;
+    }
+
+    /* Label narrower than the URL, remove button at the end */
+    .link-row {
+        display: grid;
+        grid-template-columns: 2fr 3fr auto;
+        gap: 0.5rem;
+    }
+
+    /* min-width: 0 lets the fields shrink inside the grid on small screens */
+    .link-row input {
+        min-width: 0;
+    }
+
+    .remove-link {
+        padding: 0 0.6rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-muted);
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .remove-link:hover {
+        color: var(--text);
+    }
+
+    /* Looks like a link, so it doesn't compete with the save button */
+    .add-link {
+        align-self: flex-start;
+        padding: 0.25rem 0;
+        border: none;
+        background: transparent;
+        color: var(--accent);
+        font: inherit;
+        cursor: pointer;
     }
 
     .hint {
@@ -144,7 +264,8 @@
         color: var(--text-muted);
     }
 
-    button {
+    /* The save button. Only type="submit", so the link buttons above keep their own look. */
+    button[type='submit'] {
         padding: 0.55rem 1.25rem;
         border: none;
         border-radius: 8px;

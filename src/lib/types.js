@@ -26,7 +26,17 @@
  * @property {number} category_id - id of the category this service belongs to
  * @property {number} position - sort order within its category
  * @property {StatusMode} status_mode - whether and how the status is checked
+ * @property {string} note - free text shown in the info panel, empty if there is none
  */
+
+/**
+ * An additional link of a service, shown in its info panel.
+ * @typedef {object} ServiceLink
+ * @property {number} id
+ * @property {string} label - e.g. "Admin panel", may be empty (then the URL is shown)
+ * @property {string} url
+ */
+ 
 
 /**
  * Result of the last status check of a service.

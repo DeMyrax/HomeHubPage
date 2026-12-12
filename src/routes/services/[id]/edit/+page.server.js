@@ -1,5 +1,12 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { deleteService, getCategories, getService, updateService } from '#lib/server/db.js';
+import {
+    deleteService,
+    getCategories,
+    getLinks,
+    getService,
+    saveLinks,
+    updateService
+} from '#lib/server/db.js';
 import { listIcons, saveUploadedIcon } from '#lib/server/icons.js';
 import { readServiceForm } from '#lib/server/service-form.js';
 
@@ -11,7 +18,7 @@ export function load({ params }) {
         // Shows SvelteKit's error page, e.g. for /services/999/edit
         error(404, 'Service not found');
     }
-    return { service, categories: getCategories(), icons: listIcons() };
+    return { service, links: getLinks(service.id), categories: getCategories(), icons: listIcons() };
 }
 
 /** @satisfies {import('./$types').Actions} */
@@ -30,15 +37,18 @@ export const actions = {
             return fail(400, { values, error: upload.error });
         }
 
+        const id = Number(params.id);
         updateService({
-            id: Number(params.id),
+            id,
             name: values.name,
             url: values.url,
             // An uploaded file wins over the icon chosen in the picker
             icon: upload.url ?? (values.icon || null),
             categoryId: values.categoryId,
-            statusMode: values.statusMode
+            statusMode: values.statusMode,
+            note: values.note
         });
+        saveLinks(id, values.links);
 
         redirect(303, '/');
     },

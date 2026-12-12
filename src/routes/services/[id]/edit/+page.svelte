@@ -12,7 +12,9 @@
             url: data.service.url,
             icon: data.service.icon ?? '',
             categoryId: data.service.category_id,
-            statusMode: data.service.status_mode
+            statusMode: data.service.status_mode,
+            note: data.service.note,
+            links: data.links
         }
     );
 

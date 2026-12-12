@@ -5,6 +5,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 /** @typedef {import('#lib/types.js').CategoryWithCount} CategoryWithCount */
 /** @typedef {import('#lib/types.js').Service} Service */
 /** @typedef {import('#lib/types.js').StatusMode} StatusMode */
+/** @typedef {import('#lib/types.js').ServiceLink} ServiceLink */
 
 // The database is a single file in the "data" folder, which Git ignores.
 const DB_FILE = 'data/homehub.db';
@@ -33,6 +34,14 @@ db.exec(`
         category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE CASCADE,
         position    INTEGER NOT NULL DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS service_links (
+        id         INTEGER PRIMARY KEY,
+        service_id INTEGER NOT NULL REFERENCES services (id) ON DELETE CASCADE,
+        label      TEXT    NOT NULL,
+        url        TEXT    NOT NULL,
+        position   INTEGER NOT NULL DEFAULT 0
+    );
 `);
 
 // Columns that were added later. "CREATE TABLE IF NOT EXISTS" never changes a table that
@@ -43,6 +52,9 @@ addColumnIfMissing(
     'status_mode',
     "TEXT NOT NULL DEFAULT 'on' CHECK (status_mode IN ('on', 'maintenance', 'off'))"
 );
+
+// Free text for the info panel. Empty text instead of NULL, so there is only one "no note".
+addColumnIfMissing('services', 'note', "TEXT NOT NULL DEFAULT ''");
 
 // Only fill in placeholder data when the database file was just created.
 // If you delete all categories on purpose, they stay deleted after a restart.
@@ -93,7 +105,7 @@ export function getCategories() {
 export function getServices() {
     const rows = db
         .prepare(
-            'SELECT id, name, url, icon, category_id, position, status_mode FROM services ORDER BY position, name'
+            'SELECT id, name, url, icon, category_id, position, status_mode, note FROM services ORDER BY position, name'
         )
         .all();
     return /** @type {Service[]} */ (rows);
@@ -103,13 +115,21 @@ export function getServices() {
  * Adds a new service at the end of its category.
  * @param {{ name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode }} service
  */
-export function addService({ name, url, icon, categoryId, statusMode }) {
+/**
+ * Adds a new service at the end of its category.
+ * @param {{ name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode, note: string }} service
+ * @returns {number} the id of the new service
+ */
+export function addService({ name, url, icon, categoryId, statusMode, note }) {
     // The inner SELECT finds the highest position in this category and adds 1,
     // so the new service is placed last. COALESCE(..., 0) handles an empty category.
-    db.prepare(`
-        INSERT INTO services (name, url, icon, category_id, status_mode, position)
-        VALUES (?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?))
-    `).run(name, url, icon, categoryId, statusMode, categoryId);
+    const result = db.prepare(`
+        INSERT INTO services (name, url, icon, category_id, status_mode, note, position)
+        VALUES (?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?))
+    `).run(name, url, icon, categoryId, statusMode, note, categoryId);
+
+    // lastInsertRowid: the id SQLite gave the new row. Needed to save its links.
+    return Number(result.lastInsertRowid);
 }
 
 /**
@@ -119,7 +139,7 @@ export function addService({ name, url, icon, categoryId, statusMode }) {
 export function getService(id) {
     const row = db
         .prepare(
-            'SELECT id, name, url, icon, category_id, position, status_mode FROM services WHERE id = ?'
+            'SELECT id, name, url, icon, category_id, position, status_mode, note FROM services WHERE id = ?'
         )
         .get(id);
     return /** @type {Service | undefined} */ (row);
@@ -130,7 +150,12 @@ export function getService(id) {
  * If its category changes, it moves to the end of the new category.
  * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode }} service
  */
-export function updateService({ id, name, url, icon, categoryId, statusMode }) {
+/**
+ * Saves changed values of an existing service.
+ * If its category changes, it moves to the end of the new category.
+ * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode, note: string }} service
+ */
+export function updateService({ id, name, url, icon, categoryId, statusMode, note }) {
     // Inside an UPDATE, "category_id" and "position" still mean the OLD values,
     // so CASE can compare the old category with the new one (the "?").
     db.prepare(`
@@ -139,18 +164,54 @@ export function updateService({ id, name, url, icon, categoryId, statusMode }) {
             url = ?,
             icon = ?,
             status_mode = ?,
+            note = ?,
             position = CASE
                 WHEN category_id = ? THEN position
                 ELSE (SELECT COALESCE(MAX(position) + 1, 0) FROM services WHERE category_id = ?)
             END,
             category_id = ?
         WHERE id = ?
-    `).run(name, url, icon, statusMode, categoryId, categoryId, categoryId, id);
+    `).run(name, url, icon, statusMode, note, categoryId, categoryId, categoryId, id);
 }
-
 /** @param {number} id */
 export function deleteService(id) {
     db.prepare('DELETE FROM services WHERE id = ?').run(id);
+}
+
+
+/**
+ * @param {number} serviceId
+ * @returns {ServiceLink[]} the additional links of one service, in their saved order
+ */
+export function getLinks(serviceId) {
+    const rows = db
+        .prepare('SELECT id, label, url FROM service_links WHERE service_id = ? ORDER BY position')
+        .all(serviceId);
+    return /** @type {ServiceLink[]} */ (rows);
+}
+
+/**
+ * Replaces all additional links of a service with the given ones.
+ * Deleting everything and inserting the new list is much simpler than working out
+ * which links were added, changed, moved or removed, and gives the same result.
+ * @param {number} serviceId
+ * @param {{ label: string, url: string }[]} links - in the order they should be shown
+ */
+export function saveLinks(serviceId, links) {
+    const insert = db.prepare(
+        'INSERT INTO service_links (service_id, label, url, position) VALUES (?, ?, ?, ?)'
+    );
+
+    // In a transaction, so a service never ends up with only half of its links
+    db.exec('BEGIN');
+    try {
+        db.prepare('DELETE FROM service_links WHERE service_id = ?').run(serviceId);
+        links.forEach((link, index) => insert.run(serviceId, link.label, link.url, index));
+        db.exec('COMMIT');
+    } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+    }
 }
 
 /** @returns {CategoryWithCount[]} all categories in display order, each with its number of services */
