@@ -1,4 +1,4 @@
-import { getCategories, getServices, moveService } from '#lib/server/db.js';
+import { getCategories, getLinksByService, getServices, moveService } from '#lib/server/db.js';
 import { getStatuses } from '#lib/server/status.js';
 
 // Runs on the server before the page is shown. Whatever it returns
@@ -11,7 +11,8 @@ export function load({ depends }) {
     return {
         categories: getCategories(),
         services: getServices(),
-        statuses: getStatuses()
+        statuses: getStatuses(),
+        links: getLinksByService()
     };
 }
 

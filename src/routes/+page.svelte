@@ -54,6 +54,7 @@
             <ServiceTile
                 {service}
                 status={data.statuses[service.id]}
+                links={data.links[service.id] ?? []}
                 {sorting}
                 isFirst={index === 0}
                 isLast={index === group.services.length - 1}

@@ -191,6 +191,27 @@ export function getLinks(serviceId) {
 }
 
 /**
+ * All additional links of all services, for the overview.
+ * @returns {Record<number, ServiceLink[]>} e.g. { 3: [link, link], 7: [link] }
+ */
+export function getLinksByService() {
+    const rows = db
+        .prepare('SELECT id, service_id, label, url FROM service_links ORDER BY service_id, position')
+        .all();
+
+    // Sort the rows into one list per service. Services without links don't appear at all.
+    /** @type {Record<number, ServiceLink[]>} */
+    const byService = {};
+    for (const row of rows) {
+        const serviceId = Number(row.service_id);
+        // "??=" only assigns if there is nothing yet: creates the list for the first link of a service
+        byService[serviceId] ??= [];
+        byService[serviceId].push({ id: Number(row.id), label: String(row.label), url: String(row.url) });
+    }
+    return byService;
+}
+
+/**
  * Replaces all additional links of a service with the given ones.
  * Deleting everything and inserting the new list is much simpler than working out
  * which links were added, changed, moved or removed, and gives the same result.
