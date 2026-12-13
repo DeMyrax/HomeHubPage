@@ -18,9 +18,10 @@ function withProtocol(url) {
 
 /**
  * Only web addresses are allowed, e.g. "javascript:" links could run code.
+ * Exported, because restoring a backup checks its addresses with the same rule.
  * @param {string} url
  */
-function isWebUrl(url) {
+export function isWebUrl(url) {
     return url.startsWith('http://') || url.startsWith('https://');
 }
 

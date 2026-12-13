@@ -58,7 +58,7 @@
             <a href="/categories" onclick={close}>Categories</a>
             <!-- "?sort" in the address switches the overview into sort mode -->
             <a href="/?sort" onclick={close}>Sort</a>
-
+            <a href="/backup" onclick={close}>Backup and restore</a>
             <hr />
 
             <ThemeSwitcher />

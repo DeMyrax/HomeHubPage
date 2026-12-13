@@ -6,6 +6,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 /** @typedef {import('#lib/types.js').Service} Service */
 /** @typedef {import('#lib/types.js').StatusMode} StatusMode */
 /** @typedef {import('#lib/types.js').ServiceLink} ServiceLink */
+/** @typedef {import('#lib/types.js').BackupTables} BackupTables */
 
 // The database is a single file in the "data" folder, which Git ignores.
 const DB_FILE = 'data/homehub.db';
@@ -349,4 +350,70 @@ export function moveService(id, direction) {
 export function moveCategory(id, direction) {
     const ids = getCategories().map((category) => category.id);
     savePositions('categories', moveInList(ids, id, direction));
+}
+
+/** @returns {BackupTables} the content of all tables, for a backup */
+export function exportData() {
+    const tables = {
+        categories: db.prepare('SELECT id, name, position FROM categories ORDER BY id').all(),
+        services: db
+            .prepare(
+                'SELECT id, name, url, icon, category_id, position, status_mode, note FROM services ORDER BY id'
+            )
+            .all(),
+        links: db
+            .prepare('SELECT service_id, label, url, position FROM service_links ORDER BY service_id, position')
+            .all()
+    };
+    return /** @type {BackupTables} */ (tables);
+}
+
+/**
+ * Deletes everything and fills the tables with the content of a backup.
+ * All in one transaction: if the database refuses even one row (wrong status value,
+ * service pointing to a category that doesn't exist, duplicate category name, ...),
+ * ROLLBACK undoes everything and the old data stays exactly as it was.
+ * @param {BackupTables} tables
+ */
+export function replaceAllData({ categories, services, links }) {
+    const insertCategory = db.prepare('INSERT INTO categories (id, name, position) VALUES (?, ?, ?)');
+    const insertService = db.prepare(`
+        INSERT INTO services (id, name, url, icon, category_id, position, status_mode, note)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const insertLink = db.prepare(
+        'INSERT INTO service_links (service_id, label, url, position) VALUES (?, ?, ?, ?)'
+    );
+
+    db.exec('BEGIN');
+    try {
+        // Deleting the categories is enough: ON DELETE CASCADE removes their services,
+        // and with the services their links
+        db.exec('DELETE FROM categories');
+
+        // Order matters: categories first, because services point to them, then services, then links
+        for (const category of categories) {
+            insertCategory.run(category.id, category.name, category.position);
+        }
+        for (const service of services) {
+            insertService.run(
+                service.id,
+                service.name,
+                service.url,
+                service.icon,
+                service.category_id,
+                service.position,
+                service.status_mode,
+                service.note
+            );
+        }
+        for (const link of links) {
+            insertLink.run(link.service_id, link.label, link.url, link.position);
+        }
+
+        db.exec('COMMIT');
+    } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+    }
 }

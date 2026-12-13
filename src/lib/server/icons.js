@@ -1,4 +1,13 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    renameSync,
+    rmSync,
+    writeFileSync
+} from 'node:fs';
 import { extname, join } from 'node:path';
 
 // All icons live here at runtime: starter, uploaded and downloaded ones.
@@ -130,4 +139,47 @@ export function storeIcon(file, data) {
     }
     writeFileSync(join(ICON_DIR, file), data);
     return { name: file.replace(/\.[a-z]+$/, ''), url: `/icons/${file}` };
+}
+
+/** @returns {{ file: string, data: Uint8Array }[]} every icon file with its content, for a backup */
+export function readAllIcons() {
+    return readdirSync(ICON_DIR)
+        .filter((file) => VALID_FILE_NAME.test(file))
+        .map((file) => ({ file, data: new Uint8Array(readFileSync(join(ICON_DIR, file))) }));
+}
+
+/**
+ * Whether a file from a backup may become an icon: same name rules and size limit as uploads.
+ * @param {string} file - e.g. "portainer.svg"
+ * @param {number} size - in bytes
+ */
+export function isValidIconFile(file, size) {
+    return VALID_FILE_NAME.test(file) && size <= MAX_UPLOAD_SIZE;
+}
+
+/**
+ * Replaces all icons on the server with the given ones.
+ * @param {{ file: string, data: Uint8Array }[]} icons - names already checked with isValidIconFile
+ */
+export function replaceAllIcons(icons) {
+    const newDir = ICON_DIR + '-restore';
+
+    // 1. Write all new icons into a separate folder first. If that fails (e.g. disk full),
+    //    the current icons are still untouched. rmSync first removes leftovers of an
+    //    earlier attempt; "force" = no error if there are none.
+    rmSync(newDir, { recursive: true, force: true });
+    mkdirSync(newDir);
+    for (const icon of icons) {
+        writeFileSync(join(newDir, icon.file), icon.data);
+    }
+
+    // 2. Remove the current icons and move the new ones in. Moving (renameSync) within
+    //    the same drive is instant, the file content is not copied again.
+    for (const file of readdirSync(ICON_DIR)) {
+        rmSync(join(ICON_DIR, file), { force: true });
+    }
+    for (const icon of icons) {
+        renameSync(join(newDir, icon.file), join(ICON_DIR, icon.file));
+    }
+    rmSync(newDir, { recursive: true, force: true });
 }

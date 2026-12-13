@@ -59,3 +59,14 @@
  */
 
 export {};
+
+
+/**
+ * The content of all database tables, as stored in a backup.
+ * The ids are kept, so services still find their category and links their service.
+ * @typedef {object} BackupTables
+ * @property {{ id: number, name: string, position: number }[]} categories
+ * @property {{ id: number, name: string, url: string, icon: string | null, category_id: number,
+ *   position: number, status_mode: string, note: string }[]} services
+ * @property {{ service_id: number, label: string, url: string, position: number }[]} links
+ */
