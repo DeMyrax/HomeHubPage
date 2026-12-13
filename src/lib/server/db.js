@@ -113,10 +113,6 @@ export function getServices() {
 
 /**
  * Adds a new service at the end of its category.
- * @param {{ name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode }} service
- */
-/**
- * Adds a new service at the end of its category.
  * @param {{ name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode, note: string }} service
  * @returns {number} the id of the new service
  */
@@ -145,11 +141,6 @@ export function getService(id) {
     return /** @type {Service | undefined} */ (row);
 }
 
-/**
- * Saves changed values of an existing service.
- * If its category changes, it moves to the end of the new category.
- * @param {{ id: number, name: string, url: string, icon: string | null, categoryId: number, statusMode: StatusMode }} service
- */
 /**
  * Saves changed values of an existing service.
  * If its category changes, it moves to the end of the new category.
