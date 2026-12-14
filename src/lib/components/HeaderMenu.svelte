@@ -60,6 +60,7 @@
             <a href="/?sort" onclick={close}>Sort</a>
             <a href="/backup" onclick={close}>Backup and restore</a>
             <hr />
+            <a href="/settings" onclick={close}>Settings</a>
 
             <ThemeSwitcher />
         </div>

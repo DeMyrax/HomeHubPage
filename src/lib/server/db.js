@@ -43,6 +43,11 @@ db.exec(`
         url        TEXT    NOT NULL,
         position   INTEGER NOT NULL DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
 `);
 
 // Columns that were added later. "CREATE TABLE IF NOT EXISTS" never changes a table that
@@ -352,6 +357,33 @@ export function moveCategory(id, direction) {
     savePositions('categories', moveInList(ids, id, direction));
 }
 
+/**
+ * @param {string} key - e.g. "title"
+ * @returns {string | null} the saved value, or null if the setting was never saved
+ */
+export function getSetting(key) {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+    return row ? String(row.value) : null;
+}
+
+/**
+ * Saves a setting. null removes it, so its default value applies again.
+ * @param {string} key
+ * @param {string | null} value
+ */
+export function setSetting(key, value) {
+    if (value === null) {
+        db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+        return;
+    }
+    // "Upsert": insert a new row, or if this key already exists (ON CONFLICT),
+    // update the existing row instead. "excluded" means the row we tried to insert.
+    db.prepare(`
+        INSERT INTO settings (key, value) VALUES (?, ?)
+        ON CONFLICT (key) DO UPDATE SET value = excluded.value
+    `).run(key, value);
+}
+
 /** @returns {BackupTables} the content of all tables, for a backup */
 export function exportData() {
     const tables = {
@@ -363,7 +395,9 @@ export function exportData() {
             .all(),
         links: db
             .prepare('SELECT service_id, label, url, position FROM service_links ORDER BY service_id, position')
-            .all()
+            .all(),
+        settings: db.prepare('SELECT key, value FROM settings ORDER BY key').all()
+    };
     };
     return /** @type {BackupTables} */ (tables);
 }
@@ -375,14 +409,13 @@ export function exportData() {
  * ROLLBACK undoes everything and the old data stays exactly as it was.
  * @param {BackupTables} tables
  */
-export function replaceAllData({ categories, services, links }) {
+export function replaceAllData({ categories, services, links, settings }) {
     const insertCategory = db.prepare('INSERT INTO categories (id, name, position) VALUES (?, ?, ?)');
     const insertService = db.prepare(`
         INSERT INTO services (id, name, url, icon, category_id, position, status_mode, note)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const insertLink = db.prepare(
-        'INSERT INTO service_links (service_id, label, url, position) VALUES (?, ?, ?, ?)'
+    const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)'
     );
 
     db.exec('BEGIN');
@@ -409,6 +442,15 @@ export function replaceAllData({ categories, services, links }) {
         }
         for (const link of links) {
             insertLink.run(link.service_id, link.label, link.url, link.position);
+        }
+
+
+        // Older backups have no settings: then the current settings stay as they are
+        if (settings !== undefined) {
+            db.exec('DELETE FROM settings');
+            for (const setting of settings) {
+                insertSetting.run(setting.key, setting.value);
+            }
         }
 
         db.exec('COMMIT');

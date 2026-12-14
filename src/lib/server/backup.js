@@ -107,7 +107,9 @@ export function restoreBackup(zip) {
             status_mode: 'text',
             note: 'text'
         }) &&
-        hasValidRows(data.links, { service_id: 'integer', label: 'text', url: 'text', position: 'integer' });
+        hasValidRows(data.links, { service_id: 'integer', label: 'text', url: 'text', position: 'integer' }) &&
+        // Settings are optional (older backups don't have them), but if they are there, they must be valid
+        (data.settings === undefined || hasValidRows(data.settings, { key: 'text', value: 'text' }));
     if (!valid) {
         return { error: 'The backup data is incomplete or damaged.' };
     }

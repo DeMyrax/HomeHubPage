@@ -69,4 +69,6 @@ export {};
  * @property {{ id: number, name: string, url: string, icon: string | null, category_id: number,
  *   position: number, status_mode: string, note: string }[]} services
  * @property {{ service_id: number, label: string, url: string, position: number }[]} links
+ * @property {{ key: string, value: string }[]} [settings] - optional: backups made before
+ *   settings existed don't have it, then the current settings are kept
  */
