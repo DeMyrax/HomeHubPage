@@ -398,7 +398,6 @@ export function exportData() {
             .all(),
         settings: db.prepare('SELECT key, value FROM settings ORDER BY key').all()
     };
-    };
     return /** @type {BackupTables} */ (tables);
 }
 
@@ -415,8 +414,10 @@ export function replaceAllData({ categories, services, links, settings }) {
         INSERT INTO services (id, name, url, icon, category_id, position, status_mode, note)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)'
+    const insertLink = db.prepare(
+        'INSERT INTO service_links (service_id, label, url, position) VALUES (?, ?, ?, ?)'
     );
+    const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
 
     db.exec('BEGIN');
     try {
