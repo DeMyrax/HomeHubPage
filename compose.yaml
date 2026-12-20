@@ -1,0 +1,22 @@
+# Example stack for running HomeHub with Docker Compose or as a Portainer stack.
+# Adjust the port and ORIGIN to your setup.
+services:
+  homehub:
+    image: ghcr.io/demyrax/homehubpage:latest
+    container_name: homehub
+    # Start again after a crash or a reboot of the host, unless stopped by hand
+    restart: unless-stopped
+    ports:
+      # host port : container port. Change the left number if 3000 is taken on the host.
+      - "3000:3000"
+    environment:
+      # The exact address you open HomeHub with in the browser (protocol, host and port).
+      # Forms (saving, deleting, ...) only work when opened from this address.
+      # Behind a reverse proxy later: e.g. https://homehub.example.com
+      ORIGIN: "http://192.168.0.10:3000"
+    volumes:
+      # Database and icons. Kept when the container is updated or recreated.
+      - homehub-data:/app/data
+
+volumes:
+  homehub-data:

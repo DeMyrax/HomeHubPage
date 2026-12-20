@@ -1,0 +1,53 @@
+# Builds the Docker image and publishes it to the GitHub Container Registry (ghcr.io).
+name: Docker image
+
+# Runs only when a version tag like "v1.0.0" is pushed, not on normal pushes
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Allows this workflow to read the code and to publish packages (the image)
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      # GITHUB_TOKEN is created by GitHub for every run, no own secret needed
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Works out the image tags from the git tag: "v1.2.0" becomes 1.2.0, 1.2 and latest
+      - name: Work out image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/demyrax/homehubpage
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # linux/amd64: the Intel/AMD processor of the VM. The cache makes later builds faster.
+      - name: Build and push the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
