@@ -27,8 +27,22 @@
     });
 </script>
 
+<!-- First steps on a fresh installation: no categories yet, or categories but no services -->
 {#if data.categories.length === 0}
-    <p class="empty">No categories yet. <a href="/categories">Create your first category</a> to get started.</p>
+    <section class="welcome">
+        <h2>Welcome to HomeHub</h2>
+        <p>
+            Your dashboard is still empty. Services are grouped into categories, so start by
+            creating your first category, for example "Media" or "Network".
+        </p>
+        <a class="button" href="/categories">Create a category</a>
+    </section>
+{:else if data.services.length === 0}
+    <section class="welcome">
+        <h2>Add your first service</h2>
+        <p>Your categories are ready. Now add the services you want to reach from here.</p>
+        <a class="button" href="/services/new">Add a service</a>
+    </section>
 {/if}
 
 {#if sorting}
@@ -81,6 +95,42 @@
 
     .empty {
         color: var(--text-muted);
+    }
+
+    
+    /* Welcome box on a fresh installation */
+    .welcome {
+        max-width: 32rem;
+        margin: 3rem auto;
+        padding: 2rem;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        background: var(--surface);
+        text-align: center;
+    }
+
+    /* Overrides the small, muted category heading style above */
+    .welcome h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.4rem;
+        text-transform: none;
+        letter-spacing: normal;
+        color: var(--text);
+    }
+
+    .welcome p {
+        margin: 0 0 1.5rem;
+        color: var(--text-muted);
+    }
+
+    .button {
+        display: inline-block;
+        padding: 0.6rem 1.2rem;
+        border-radius: 8px;
+        background: var(--accent);
+        color: white;
+        font-weight: 600;
+        text-decoration: none;
     }
 
     /* Hint and "Done" side by side, wraps on narrow screens */

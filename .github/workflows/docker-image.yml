@@ -26,12 +26,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # The image is named after the repository, so forks publish to their own account.
+      # ghcr.io only accepts lower case: "Owner/RepoName" becomes "owner/reponame".
+      - name: Work out the image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
       # Works out the image tags from the git tag: "v1.2.0" becomes 1.2.0, 1.2 and latest
       - name: Work out image tags
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/demyrax/homehubpage
+          images: ${{ env.IMAGE }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -40,7 +45,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # linux/amd64: the Intel/AMD processor of the VM. The cache makes later builds faster.
+      # linux/amd64: servers with an Intel or AMD processor. The cache makes later builds faster.
       - name: Build and push the image
         uses: docker/build-push-action@v7
         with:

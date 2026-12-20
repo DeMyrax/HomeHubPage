@@ -41,7 +41,7 @@ ENV BODY_SIZE_LIMIT=50M
 
 EXPOSE 3000
 
-# Docker (and Portainer) checks every 30 seconds whether the app still answers: "healthy"
+# Docker checks every 30 seconds whether the app still answers ("healthy" in docker ps)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
     CMD wget -q --spider http://127.0.0.1:3000/ || exit 1
 

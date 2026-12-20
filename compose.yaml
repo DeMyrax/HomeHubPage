@@ -1,5 +1,5 @@
-# Example stack for running HomeHub with Docker Compose or as a Portainer stack.
-# Adjust the port and ORIGIN to your setup.
+# Example for running HomeHub with Docker Compose (also works as a stack in tools like Portainer).
+# Adjust the port and ORIGIN to your setup, then start it with: docker compose up -d
 services:
   homehub:
     image: ghcr.io/demyrax/homehubpage:latest

@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { existsSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 
 /** @typedef {import('#lib/types.js').Category} Category */
 /** @typedef {import('#lib/types.js').CategoryWithCount} CategoryWithCount */
@@ -12,8 +12,6 @@ import { existsSync, mkdirSync } from 'node:fs';
 const DB_FILE = 'data/homehub.db';
 mkdirSync('data', { recursive: true });
 
-// Check this BEFORE opening the database, because opening creates the file
-const isNewDatabase = !existsSync(DB_FILE);
 const db = new DatabaseSync(DB_FILE);
 
 // SQLite only enforces links between tables (foreign keys) when this is switched on.
@@ -62,11 +60,6 @@ addColumnIfMissing(
 // Free text for the info panel. Empty text instead of NULL, so there is only one "no note".
 addColumnIfMissing('services', 'note', "TEXT NOT NULL DEFAULT ''");
 
-// Only fill in placeholder data when the database file was just created.
-// If you delete all categories on purpose, they stay deleted after a restart.
-if (isNewDatabase) {
-    seedPlaceholders();
-}
 
 /**
  * Adds a column to a table, but only if the table doesn't have it yet.
@@ -83,23 +76,6 @@ function addColumnIfMissing(table, column, definition) {
     }
 }
 
-/** Fills a brand-new database with placeholder data, so the page is not blank on the first start. */
-function seedPlaceholders() {
-    // "?" are placeholders. The values are passed separately in .run(), never glued into the SQL text.
-    const insertCategory = db.prepare('INSERT INTO categories (name, position) VALUES (?, ?)');
-    const insertService = db.prepare(
-        'INSERT INTO services (name, url, icon, category_id, position) VALUES (?, ?, ?, ?, ?)'
-    );
-
-    // lastInsertRowid is the id the database just gave the new row
-    const central = insertCategory.run('Zentral', 0).lastInsertRowid;
-    const small = insertCategory.run('Kleine Dienste', 1).lastInsertRowid;
-
-    insertService.run('Nasgul', 'http://192.168.0.10:8080', null, central, 0);
-    insertService.run('Portainer01', 'http://192.168.0.11:8080', '/icons/portainer.svg', central, 1);
-    insertService.run('Adguard Home', 'http://192.168.0.12:8080', '/icons/adguard-home.svg', central, 2);
-    insertService.run('Speedtest', 'http://192.168.0.13:8080', null, small, 0);
-}
 
 /** @returns {Category[]} all categories in display order */
 export function getCategories() {

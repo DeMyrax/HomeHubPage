@@ -1,5 +1,7 @@
 {
 	"name": "homehubpage",
+	"description": "A self-hosted dashboard for the services in your home network, managed right in the browser",
+	"license": "MIT",
 	"private": true,
 	"version": "1.1.0",
 	"type": "module",
