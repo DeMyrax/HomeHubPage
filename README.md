@@ -101,28 +101,6 @@ docker compose up -d
 
 The data in the volume is kept. Changes to the database are applied automatically on start. Creating a backup first (menu → *Backup and restore*) never hurts.
 
-## Development
-
-Requirements: [Node.js](https://nodejs.org/) 24 and npm.
-
-```sh
-npm install
-npm run dev      # development server on http://localhost:5173
-npm run check    # type check (JSDoc)
-npm run build    # production build in ./build
-```
-
-During development, the data is stored in `./data`, which Git ignores.
-
-### Releases
-
-Pushing a version tag starts a GitHub Actions workflow that builds the image and publishes it to the GitHub Container Registry of the repository owner:
-
-```sh
-npm version minor      # or patch / major
-git push --follow-tags
-```
-
 ## Built with
 
 - [SvelteKit](https://svelte.dev/) with Svelte 5 and `adapter-node`
