@@ -95,6 +95,11 @@ export function startStatusChecks() {
 
     checkAllServices();
     shared.homehubStatusTimer = setInterval(checkAllServices, CHECK_INTERVAL);
+    
+    // unref(): this timer alone must not keep the program running. Without it, the server
+    // could not shut down when Docker stops the container (e.g. for an update), and Docker
+    // would kill it after 10 seconds instead.
+    shared.homehubStatusTimer.unref();
 }
 
 /**
