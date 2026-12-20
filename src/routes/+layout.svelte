@@ -16,6 +16,16 @@
 
 <svelte:head>
     <link rel="icon" href={favicon} />
+    
+    <!-- Makes HomeHub installable as an app, see src/routes/manifest.webmanifest -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- iPhone and iPad take the home screen icon and name from these two -->
+    <link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content={data.title} />
+    <!-- Colour of the browser bar on phones, matching the page background in light and dark mode -->
+    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+    
     <title>{data.title}</title>
 </svelte:head>
 

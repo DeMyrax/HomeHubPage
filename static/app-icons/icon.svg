@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- HomeHub app icon: a house made of four tiles. Full square, phones round the corners themselves.
+       The house is scaled down to 86% around the centre, so Android can cut the icon into
+       a circle without touching it. -->
+  <rect width="512" height="512" fill="#3b82f6"/>
+  <g fill="#ffffff" transform="translate(256 256) scale(0.86) translate(-256 -274)">
+    <!-- Roof: the stroke with round joins gives the triangle soft corners -->
+    <path d="M256 110 L400 220 H112 Z" stroke="#ffffff" stroke-width="20" stroke-linejoin="round"/>
+    <rect x="140" y="242" width="108" height="92" rx="18"/>
+    <rect x="264" y="242" width="108" height="92" rx="18"/>
+    <rect x="140" y="350" width="108" height="92" rx="18"/>
+    <rect x="264" y="350" width="108" height="92" rx="18"/>
+  </g>
+</svg>
